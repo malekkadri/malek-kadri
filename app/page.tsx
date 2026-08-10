@@ -1,47 +1,20 @@
-export default function Page() {
-  return (
-    <main
-      style={{
-        colorScheme: 'light dark',
-        position: 'relative',
-        display: 'flex',
-        minHeight: '100vh',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'light-dark(#fff, #000)',
-        color: 'light-dark(#000, #fff)',
-      }}
-    >
-      <svg
-        aria-hidden="true"
-        style={{ width: 80, height: 80 }}
-        width={80}
-        height={80}
-        fill="none"
-        viewBox="0 0 20 20"
-        xmlns="http://www.w3.org/2000/svg"
-        stroke="currentColor"
-        strokeWidth="0.5"
-      >
-        <path
-          d="M14.2 14.2H17V6.9375C17 4.76288 15.2371 3 13.0625 3H5.8V5.8M14.2 14.2V7.79063L7.79062 14.2H14.2ZM14.2 14.2V17H6.9375C4.76288 17 3 15.2371 3 13.0625V5.8H5.8M5.8 5.8V12.2313L12.2313 5.8H5.8Z"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <p
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: 'calc(50% + 56px)',
-          transform: 'translateX(-50%)',
-          whiteSpace: 'nowrap',
-          fontSize: '14px',
-          fontWeight: 500,
-          color: 'light-dark(#71717a, #a1a1aa)',
-        }}
-      >
-        Your v0 generation will show here.
-      </p>
-    </main>
-  )
+import Link from 'next/link'
+import { ArrowDownRight, ArrowUpRight, Mail, MapPin } from 'lucide-react'
+import { featuredProjects } from '@/lib/projects'
+import { ProjectCard } from '@/components/project-card'
+
+const capabilities = ['Full-stack product engineering', 'ERP & CRM systems', 'E-commerce ecosystems', 'APIs, webhooks & synchronization', 'Automation & document workflows', 'Performance, quality & CI/CD']
+const technologies = ['TypeScript', 'PHP', 'Java', 'Python', 'Symfony', 'Laravel', 'Next.js', 'React', 'Magento', 'Spring Boot', 'Docker', 'PostgreSQL', 'MySQL', 'Redis', 'Jenkins', 'Kubernetes']
+
+export default function Home() {
+  return <main>
+    <nav className="site-nav"><Link href="/" className="font-mono text-sm font-bold tracking-tight text-foreground">MK<span className="text-accent">/</span>26</Link><div className="hidden items-center gap-8 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground md:flex"><a href="#work">Selected work</a><a href="#about">About</a><a href="#contact">Contact</a></div><a href="mailto:malek.kadri100@gmail.com" className="nav-availability"><span className="status-dot" /> Available for select work</a></nav>
+    <section className="hero shell"><div className="hero-kicker"><span>Computer engineer</span><span className="h-px w-10 bg-accent" /><span>Full-stack developer</span></div><h1>Building software<br /><span>that works in the real world.</span></h1><div className="hero-bottom"><p className="hero-copy">I design and ship dependable digital products across commerce, operations, and business systems — from the interface people see to the infrastructure that keeps it moving.</p><div className="hero-actions"><a className="button button-primary" href="#work">Explore the work <ArrowDownRight className="size-4" /></a><a className="button button-ghost" href="mailto:malek.kadri100@gmail.com">Let&apos;s talk <ArrowUpRight className="size-4" /></a></div></div><div className="hero-index font-mono">TUNIS, TN <span>+</span> 36.8065° N / 10.1815° E</div></section>
+    <section id="work" className="section shell"><div className="section-heading"><div><p className="eyebrow">01 / Selected work</p><h2>Systems with a purpose.</h2></div><p className="section-note">A selection of websites and platforms I&apos;ve helped build, maintain, and connect.</p></div><div className="project-grid">{featuredProjects.map((project, index) => <ProjectCard key={project.slug} project={project} index={index} />)}</div><Link href="/work" className="underlined-link">View all projects <ArrowUpRight className="size-4" /></Link></section>
+    <section id="about" className="section section-border shell"><div className="about-grid"><div><p className="eyebrow">02 / Approach</p><h2>Product-minded.<br /><span>Engineering-led.</span></h2></div><div className="about-body"><p className="lead">I&apos;m Malek, a product-oriented computer engineer based in Tunis. My work sits at the intersection of business needs and robust software.</p><p>From offline-first catalogs and CRM platforms to Magento stores, REST contracts, and CI/CD pipelines, I care about the full system — clarity in the interface, stability in the backend, and an outcome that helps a team move faster.</p><div className="capability-list">{capabilities.map((item, index) => <div key={item}><span className="font-mono text-xs text-accent">0{index + 1}</span><span>{item}</span></div>)}</div></div></div></section>
+    <section className="section shell"><div className="section-heading"><div><p className="eyebrow">03 / Experience</p><h2>Across the stack.</h2></div><p className="section-note">Six roles. A consistent focus on turning complex workflows into useful software.</p></div><div className="experience-list"><div className="experience-item"><span className="font-mono text-xs text-accent">2026 — NOW</span><div><h3>Full Stack Developer · AXELITES</h3><p>Menzzo ecosystem, Symfony ERP, Magento commerce, offline-first applications, secure APIs, AI evaluation, and CI/CD quality systems.</p></div></div><div className="experience-item"><span className="font-mono text-xs text-accent">2025 — 2026</span><div><h3>Computer Engineer · KADI Group</h3><p>CRM and hospitality platforms, technician operations, booking synchronization, and business application stabilization.</p></div></div><div className="experience-item"><span className="font-mono text-xs text-accent">2022 — 2025</span><div><h3>Engineer & Intern · Keytchens / KianTec / MACS / Oxton</h3><p>Virtual kitchens, interface builders, legal document automation, real-time dashboards, and messaging integrations.</p></div></div></div></section>
+    <section className="section section-border shell"><div className="tech-layout"><div><p className="eyebrow">04 / Toolkit</p><h2>Tools for<br /><span>the work.</span></h2></div><div className="tech-cloud">{technologies.map((item) => <span key={item}>{item}</span>)}</div></div></section>
+    <section id="contact" className="contact-section shell"><p className="eyebrow">05 / Start a conversation</p><h2>Have a complex<br /><span>problem to solve?</span></h2><a href="mailto:malek.kadri100@gmail.com" className="contact-email">malek.kadri100@gmail.com <ArrowUpRight className="size-6" /></a><div className="contact-meta"><span><MapPin className="size-4" /> Tunis, Tunisia</span><span><Mail className="size-4" /> +216 27 414 462</span><span><a href="https://github.com/malek-kadri" target="_blank" rel="noreferrer">GitHub</a></span><span><a href="https://linkedin.com/in/malek-kadri" target="_blank" rel="noreferrer">LinkedIn</a></span></div></section>
+    <footer className="site-footer shell"><span>Malek Kadri — 2026</span><span className="font-mono">Built with intent<span className="text-accent">.</span></span></footer>
+  </main>
 }
