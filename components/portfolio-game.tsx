@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, memo } from 'react'
 import type { PointerEvent } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Gamepad2, RotateCcw, Check, X, Maximize, Minimize } from 'lucide-react'
@@ -25,6 +25,30 @@ const zones = [
 ] as const
 type Zone = typeof zones[number]
 type Position = { x: number; y: number }
+type NPC = Position & { id:string; name:string; zone:Zone['id']; room:Zone['id']|null; color:string; lines:string[] }
+const npcs:NPC[]=[
+  {id:'navigator',name:'NAVI-26',zone:'profile',room:null,x:38,y:31,color:'#a8f6cf',lines:['Welcome to Night City! Visit each district to earn discovery XP.','The Education Academy holds three chapters of my engineering journey.','Use E to interact, Shift to sprint, and Overview to see the entire map.']},
+  {id:'curator',name:'ARCH-01',zone:'work',room:null,x:69,y:48,color:'#d3b2ff',lines:['The Project Museum contains real case studies.','Start with Prisme CRM to discover multi-tenant architecture, secure APIs and business automation.']},
+  {id:'professor',name:'PROF-03',zone:'profile',room:'profile',x:12,y:80,color:'#f5cd8f',lines:['Welcome to the Academy. Explore all three exhibits to unlock Academic Archive.','The journey began at the Military Academy, continued at Gafsa, and led to the engineering degree at ESPRIT.']},
+  {id:'engineer',name:'DEV-08',zone:'stack',room:'stack',x:12,y:83,color:'#78d9ed',lines:['The lab covers backend frameworks, architecture, data, DevOps and frontend technologies.','Inspect each terminal to discover the tools and techniques used in real projects.']},
+  {id:'maintainer',name:'OSS-42',zone:'source',room:'source',x:12,y:83,color:'#8ff8ae',lines:['Open source is about improving the tools everyone uses.','Check the contribution terminals for Symfony, Laravel and PHP merged pull requests.']},
+  {id:'host',name:'LINK-06',zone:'contact',room:'contact',x:12,y:83,color:'#99b6ff',lines:['Welcome to the Recruitment Center.','The communication terminal links to email, LinkedIn and GitHub. MK Guide answers common portfolio questions.']},
+]
+function nearbyNPC(room:Zone|null,p:Position){
+  return npcs.filter(n=>n.room===(room?.id??null)).map(n=>({n,d:Math.hypot((p.x-n.x)*1.4,p.y-n.y)})).filter(v=>v.d<=11).sort((a,b)=>a.d-b.d)[0]?.n
+}
+function NPCDialogue({npc}:{npc:NPC}){
+  const [line,setLine]=useState(0)
+  return <div className="game-npc-dialogue"><div className="game-npc-avatar" style={{borderColor:npc.color}}><img src="/images/game/npc.svg" alt=""/></div><div><small>NPC / {npc.name}</small><p aria-live="polite">{npc.lines[line]}</p><div className="game-dialogue-actions"><button className="game-interact" onClick={()=>setLine(i=>Math.max(0,i-1))} disabled={line===0}>Previous</button><button className="game-interact" onClick={()=>setLine(i=>Math.min(npc.lines.length-1,i+1))} disabled={line===npc.lines.length-1}>Next</button><small>{line+1} / {npc.lines.length}</small></div></div></div>
+}
+const Atmosphere=memo(function Atmosphere({indoors,weather}:{indoors:boolean;weather:boolean}){
+  if(!weather)return null
+  return <div className={'game-atmosphere'+(indoors?' is-indoor':'')} aria-hidden="true">
+    {!indoors&&<><div className="game-rain"/><div className="game-rain game-rain-far"/>{[0,1,2].map(i=><div key={i} className={'game-drone game-drone-'+i}><img src="/images/game/drone.svg" alt=""/><i/></div>)}</>}
+    <div className="game-ambient-glow"/>
+    {Array.from({length:12},(_,i)=><i className="game-particle" key={i} style={{left:((i*37+11)%96)+'%',top:((i*23+17)%92)+'%',animationDelay:-(i*.7)+'s'}}/>)}
+  </div>
+})
 type Station = { id: string; title: string; logo: string; x: number; y: number }
 const roomSpawn = { x: 50, y: 88 }
 const roomStations: Record<Zone['id'], Station[]> = {
@@ -108,6 +132,8 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const [room,setRoom]=useState<Zone|null>(null)
   const roomRef=useRef<Zone|null>(null)
   const [station,setStation]=useState<Station|null>(null)
+  const [npc,setNPC]=useState<NPC|null>(null)
+  const [weather,setWeather]=useState(true)
   const [collected,setCollected]=useState<string[]>([])
   const [loaded,setLoaded]=useState(false)
   const [joystick,setJoystick]=useState({x:0,y:0})
@@ -173,6 +199,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const opener = useRef<HTMLElement | null>(null)
   const near = room ? undefined : nearestZone(position)
   const nearStation = room ? nearbyStation(room,position) : undefined
+  const nearNPC=nearbyNPC(room,position)
   const mapPoints=room?roomStations[room.id]:zones
   const xp = visited.length*100 + collected.length*25
   const totalStations = Object.values(roomStations).flat().length
@@ -215,10 +242,20 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
     setMessage(item.title+' discovered.')
   },[updatePosition])
 
+  const talk=useCallback((person:NPC)=>{
+    if(activeRef.current)return
+    const zone=zones.find(z=>z.id===person.zone)
+    if(!zone)return
+    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
+    sprint.current=false;setSprinting(false);setMoving(false)
+    opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
+    activeRef.current=zone;setActive(zone);setNPC(person);setStation(null)
+  },[])
+
   const close = useCallback(() => {
     panelRef.current?.close()
     activeRef.current = null
-    setActive(null);setStation(null)
+    setActive(null);setStation(null);setNPC(null)
     requestAnimationFrame(() => {
       const el = opener.current
       if (el?.isConnected && el !== document.body) el.focus({ preventScroll: true })
@@ -229,6 +266,8 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const interact = useCallback(() => {
     if (activeRef.current) return
     const current=roomRef.current
+    const person=nearbyNPC(current,positionRef.current)
+    if(person){talk(person);return}
     if(current){
       const item=nearbyStation(current,positionRef.current)
       if(item)inspect(item)
@@ -239,7 +278,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
     const zone=nearestZone(positionRef.current)
     if(zone)enter(zone)
     else setMessage('Move closer to a building, or select a portal.')
-  }, [enter,inspect,exitRoom])
+  }, [enter,inspect,exitRoom,talk])
 
   useEffect(() => {
     if (!active) return
@@ -380,20 +419,22 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
       <section className="game-title"><div><p className="game-kicker"><Gamepad2 size={18}/> PORTFOLIO QUEST / 01</p><h1>Digital <span>District.</span></h1><p>Explore my world. Discover what I build. Unlock all six zones.</p></div><div className="game-score"><Picture src="/images/game/energy.svg" /><div><small>LEVEL {1+Math.floor(xp/150)} / DISCOVERY ENERGY</small><strong>{xp} XP</strong><progress max={600+totalStations*25} value={xp} aria-label="Zones discovered" /></div></div></section>
       <div className="game-layout">
         <section className="game-world" aria-label="Portfolio game">
-          <div className="game-map-heading"><span><i/> {room?roomNames[room.id]:'NIGHT CITY'}</span><span>{room?roomStations[room.id].filter(s=>collected.includes(s.id)).length+' / '+roomStations[room.id].length+' EXHIBITS':visited.length+' / 6 DISTRICTS'} · {xp} XP</span><button type="button" className="game-room-exit" aria-pressed={overview} onClick={()=>setOverview(v=>!v)}>{overview?'FOLLOW':'OVERVIEW'}</button>{room&&<button className="game-room-exit" onClick={exitRoom}><ArrowLeft size={14}/> CITY</button>}</div>
+          <div className="game-map-heading"><span><i/> {room?roomNames[room.id]:'NIGHT CITY'}</span><span>{room?roomStations[room.id].filter(s=>collected.includes(s.id)).length+' / '+roomStations[room.id].length+' EXHIBITS':visited.length+' / 6 DISTRICTS'} · {xp} XP</span><button type="button" className="game-room-exit" aria-pressed={weather} onClick={()=>setWeather(v=>!v)}>{weather?'FX ON':'FX OFF'}</button><button type="button" className="game-room-exit" aria-pressed={overview} onClick={()=>setOverview(v=>!v)}>{overview?'FOLLOW':'OVERVIEW'}</button>{room&&<button className="game-room-exit" onClick={exitRoom}><ArrowLeft size={14}/> CITY</button>}</div>
           <div className={'game-arena'+(room?' game-interior game-room-'+room.id:'')} ref={arenaRef} tabIndex={0} aria-label="Game arena. Hold arrow keys or WASD to move, E to enter a nearby zone. Tap the floor to walk." onPointerDown={walkTo}>
             <div className={'game-world-layer'+(room?' game-world-room':' game-world-city')} ref={worldRef} style={{width:zoom*100+'%',height:zoom*100+'%',left:-cameraX+'%',top:-cameraY+'%'}}>
             {room ? <><RoomArt key={room.id} name={roomArt[room.id]} alt="" className="game-interior-background"/><div className="game-room-shade" aria-hidden="true"/><div className="game-room-title" aria-hidden="true">{roomNames[room.id]}</div>{roomStations[room.id].map(item=><button type="button" key={item.id} className={'game-station'+(collected.includes(item.id)?' is-discovered':'')+(nearStation?.id===item.id?' is-near':'')} style={{left:item.x+'%',top:item.y+'%'}} onClick={()=>inspect(item)}><Picture src={item.logo}/><strong>{item.title}</strong>{collected.includes(item.id)&&<Check size={14}/>}</button>)}<button className="game-exit-door" onClick={exitRoom}><ArrowLeft size={15}/> CITY EXIT</button></> : <><div className="game-spawn" style={{left:spawn.x+'%',top:spawn.y+'%'}} aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} data-zone={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}</>}
+            <Atmosphere indoors={!!room} weather={weather}/>
+            {npcs.filter(n=>n.room===(room?.id??null)).map(person=><button type="button" key={person.id} className={'game-npc'+(nearNPC?.id===person.id?' is-near':'')} style={{left:person.x+'%',top:person.y+'%',color:person.color}} onClick={()=>talk(person)} aria-label={'Talk to '+person.name}><span className="game-npc-marker">…</span><img src="/images/game/npc.svg" alt="" draggable={false}/><strong>{person.name}</strong></button>)}
             <div className={'game-player' + (moving ? ' is-walking' : '')} style={{left:position.x+'%',top:position.y+'%'}} aria-hidden="true"><div className="game-player-sprite" style={{transform: 'scaleX(' + facing + ')'}}><Picture src="/images/game/robot.svg" /></div><span>YOU</span></div>
             </div>
             <div className="game-minimap" aria-hidden="true"><span>{room?'ROOM':'CITY'}</span>{mapPoints.map(p=><i key={p.id} style={{left:p.x+'%',top:p.y+'%'}}/>)}<em style={{left:cameraX/zoom+'%',top:cameraY/zoom+'%',width:100/zoom+'%',height:100/zoom+'%'}}/><b style={{left:position.x+'%',top:position.y+'%'}}/></div>
           </div>
           <div className="game-controls"><div className="game-joystick" aria-label="Touch joystick" onPointerDown={joystickStart} onPointerMove={joystickMove} onPointerUp={joystickEnd} onPointerCancel={joystickEnd} onLostPointerCapture={joystickEnd}><span style={{transform:'translate('+joystick.x*25+'px,'+joystick.y*25+'px)'}}/></div><div className="game-dpad" aria-label="Movement controls">{([{dir:'up',Icon:ArrowUp},{dir:'left',Icon:ArrowLeft},{dir:'down',Icon:ArrowDown},{dir:'right',Icon:ArrowRight}] as const).map(({dir,Icon})=><button type="button" key={dir} className={'game-pad-'+dir} onPointerDown={event=>padDown(event,dir)} onPointerUp={event=>padUp(event,dir)} onPointerCancel={event=>padUp(event,dir)} onLostPointerCapture={event=>padUp(event,dir)} onClick={event=>{if(event.detail===0)step(dir)}} aria-label={'Move '+dir}><Icon/></button>)}</div><button className="game-interact" onClick={interact}>{room?'E / INTERACT':'E / ENTER ZONE'}</button><button type="button" className={'game-interact game-sprint'+(sprinting?' is-active':'')} aria-pressed={sprinting} onPointerDown={event=>{event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);sprint.current=true;setSprinting(true)}} onPointerUp={()=>{sprint.current=false;setSprinting(false)}} onPointerCancel={()=>{sprint.current=false;setSprinting(false)}} onLostPointerCapture={()=>{sprint.current=false;setSprinting(false)}} onClick={event=>{if(event.detail===0){sprint.current=!sprint.current;setSprinting(sprint.current)}}}>SHIFT / SPRINT</button><p>WASD / ZQSD / arrows · E to interact · Shift to sprint</p></div>
-          <p className="game-message" role="status">{room ? (nearStation?'Nearby: '+nearStation.title+' — press E or tap.':message) : visited.length===6&&collected.length===totalStations?'MISSION COMPLETE — All exhibits discovered!':near?'Nearby: '+near.name+' — press E or tap.':message}</p>
+          <p className="game-message" role="status">{nearNPC?'Talk to '+nearNPC.name+' — press E or tap.':room ? (nearStation?'Nearby: '+nearStation.title+' — press E or tap.':message) : visited.length===6&&collected.length===totalStations?'MISSION COMPLETE — All exhibits discovered!':near?'Nearby: '+near.name+' — press E or tap.':message}</p>
         </section>
         <aside className="game-quests"><p className="game-kicker">MISSION LOG</p><h2>Explore the district.</h2><p>{visited.length} of 6 zones · {collected.length} of {totalStations} exhibits · Level {1+Math.floor(xp/150)}</p><div className="game-achievements"><span className={roomStations.profile.every(s=>collected.includes(s.id))?'earned':''}>ACADEMIC ARCHIVE</span><span className={visited.length===6?'earned':''}>CITY EXPLORER</span><span className={collected.length===totalStations?'earned':''}>COMPLETIONIST</span></div>{zones.map(zone => <button key={zone.id} onClick={()=>enter(zone)} className={'game-quest' + (visited.includes(zone.id) ? ' is-discovered' : '')}><span>{visited.includes(zone.id) ? <Check size={15}/> : zone.icon}</span><div><strong>{zone.name}</strong><small>{zone.category}</small></div><ArrowRight size={16}/></button>)}<button className="game-reset" onClick={reset}><RotateCcw size={16}/> Restart mission</button></aside>
       </div>
-      {active && <dialog className="game-panel game-dialog" ref={panelRef} onCancel={event=>{event.preventDefault();close()}} aria-labelledby="game-zone-title" onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close()}}}><div className="game-panel-heading"><div><p className="game-kicker">ZONE {active.icon} / EXHIBIT</p><h2 id="game-zone-title">{station?.title??active.name}</h2><p>{active.category}</p></div><button autoFocus className="game-close" onClick={close} aria-label="Close zone"><X size={24}/></button></div><div className="game-dialog-body"><StationContent zone={active} station={station} contributions={contributions}/></div><div className="game-panel-footer"><button onClick={close} className="game-interact"><ArrowLeft size={17}/> Back to room</button><Link className="game-normal-link" href={active.href}>View normal page <ArrowUpRight size={17}/></Link></div></dialog>}
+      {active && <dialog className="game-panel game-dialog" ref={panelRef} onCancel={event=>{event.preventDefault();close()}} aria-labelledby="game-zone-title" onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close()}}}><div className="game-panel-heading"><div><p className="game-kicker">{npc?'NPC / DIALOGUE':'ZONE '+active.icon+' / EXHIBIT'}</p><h2 id="game-zone-title">{npc?.name??station?.title??active.name}</h2><p>{active.category}</p></div><button autoFocus className="game-close" onClick={close} aria-label="Close zone"><X size={24}/></button></div><div className="game-dialog-body">{npc?<NPCDialogue key={npc.id} npc={npc}/>:<StationContent zone={active} station={station} contributions={contributions}/>}</div><div className="game-panel-footer"><button onClick={close} className="game-interact"><ArrowLeft size={17}/> {room?'Back to room':'Back to city'}</button><Link className="game-normal-link" href={active.href}>View normal page <ArrowUpRight size={17}/></Link></div></dialog>}
       <footer className="game-footer"><span>MK/26 · PORTFOLIO QUEST</span><Link href="/" className="game-exit"><ArrowLeft size={18}/> BACK TO NORMAL MODE</Link></footer>
     </div>
   </main>
