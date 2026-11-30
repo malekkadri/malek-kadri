@@ -17,6 +17,7 @@ import type { Obstacle } from './game-world-physics'
 import { roomFloors,roomSpawns,roomAnchors,roomNpcPositions,roomShardPositions } from './game-room-layout'
 import { useGameAudio } from './use-game-audio'
 import { GameGuide } from './game-guide'
+import { PhaserWorld } from './phaser-world'
 
 const zones = [
   { id: 'profile', name: 'Education Academy', category: 'About & education', x: 18, y: 22, icon: '01', href: '/about' },
@@ -237,6 +238,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const positionRef = useRef<Position>(spawn)
   const target = useRef<Position | null>(null)
   const [moving, setMoving] = useState(false)
+  const [phaserReady,setPhaserReady]=useState(false)
   const [facing, setFacing] = useState(1)
   const activeRef = useRef<Zone | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -410,14 +412,15 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
       }
       const length = Math.hypot(dx, dy)
       const walking = !activeRef.current && length > 0
+      let actuallyMoved=false
       if (walking && dt) {
         const step = Math.min((roomRef.current ? 40 : 34) * (sprint.current?1.65:1) * dt * (target.current ? 1 : Math.min(1,length)), target.current ? length : Infinity)
         if (dx) setFacing(dx < 0 ? -1 : 1)
         const next = slide(p,{x:dx/length*step/ratio,y:dy/length*step},obstaclesFor(roomRef.current),floorFor(roomRef.current))
         if(target.current&&next.x===p.x&&next.y===p.y){target.current=null;route.current=[]}
-        if (next.x !== p.x || next.y !== p.y) updatePosition(next)
+        if (next.x !== p.x || next.y !== p.y) {actuallyMoved=true;updatePosition(next)}
       }
-      if (walking !== wasMoving) { wasMoving = walking; setMoving(walking) }
+      if (actuallyMoved !== wasMoving) { wasMoving = actuallyMoved; setMoving(actuallyMoved) }
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -486,12 +489,13 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   return <main className={'game-mode' + (immersive ? ' game-immersive' : '') + (expanded ? ' game-expanded' : '')} ref={gameRef} id="top">
     <header className="game-top"><Link href="/" className="game-brand">MK<span>/</span>26 <small>GAME MODE</small></Link><div className="game-top-actions"><button type="button" className="game-fullscreen" onClick={toggleFullscreen} aria-pressed={immersive} aria-label={immersive ? 'Exit fullscreen' : 'Enter fullscreen'}>{immersive ? <Minimize size={19}/> : <Maximize size={19}/>}<span>{immersive ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}</span></button><Link href="/" className="game-exit"><ArrowLeft size={20}/> NORMAL MODE</Link></div></header>
     <div className="game-shell">
-      <section className="game-title"><div><p className="game-kicker"><Gamepad2 size={18}/> PORTFOLIO QUEST / 01</p><h1>Digital <span>District.</span></h1><p>Explore my world. Discover what I build. Unlock all six zones.</p></div><div className="game-score"><Picture src="/images/game/energy.svg" /><div><small>LEVEL {1+Math.floor(xp/150)} / DISCOVERY ENERGY</small><strong>{xp} XP</strong><progress max={600+totalStations*25+shards.length*50+250} value={xp} aria-label="Total mission experience" /></div></div></section>
+      <section className="game-title"><div><p className="game-kicker"><Gamepad2 size={18}/> PORTFOLIO QUEST / {phaserReady?'PHASER':'CLASSIC'}</p><h1>Digital <span>District.</span></h1><p>Explore my world. Discover what I build. Unlock all six zones.</p></div><div className="game-score"><Picture src="/images/game/energy.svg" /><div><small>LEVEL {1+Math.floor(xp/150)} / DISCOVERY ENERGY</small><strong>{xp} XP</strong><progress max={600+totalStations*25+shards.length*50+250} value={xp} aria-label="Total mission experience" /></div></div></section>
       <div className="game-layout">
         <section className="game-world" aria-label="Portfolio game">
           <div className="game-map-heading"><span><i/> {room?roomNames[room.id]:'NIGHT CITY'}</span><span>{room?roomStations[room.id].filter(s=>collected.includes(s.id)).length+' / '+roomStations[room.id].length+' EXHIBITS':visited.length+' / 6 DISTRICTS'} · {xp} XP</span><button type="button" className="game-room-exit" onClick={()=>openSpecial('guide')}>ASK GUIDE</button><button type="button" className="game-room-exit" aria-pressed={audioEnabled} onClick={()=>void toggleAudio()}>{audioEnabled?'SOUND ON':'SOUND OFF'}</button><button type="button" className="game-room-exit" onClick={()=>openSpecial('inventory')}>BAG {keysFound.length}/6</button><button type="button" className="game-room-exit" aria-pressed={weather} onClick={()=>setWeather(v=>!v)}>{weather?'FX ON':'FX OFF'}</button><button type="button" className="game-room-exit" aria-pressed={overview} onClick={()=>setOverview(v=>!v)}>{overview?'FOLLOW':'OVERVIEW'}</button>{room&&<select aria-label="Choose a room exhibit" className="game-room-directory" value="" onChange={e=>{const item=roomStations[room.id].find(s=>s.id===e.target.value);if(item)inspect(item)}}><option value="">EXHIBITS</option>{roomStations[room.id].map(item=><option key={item.id} value={item.id}>{item.title}{collected.includes(item.id)?" ✓":""}</option>)}</select>}{room&&<button className="game-room-exit" onClick={exitRoom}><ArrowLeft size={14}/> CITY</button>}</div>
           <div className={'game-arena'+(room?' game-interior game-room-'+room.id:'')} ref={arenaRef} tabIndex={0} aria-label="Game arena. Hold arrow keys or WASD to move, E to enter a nearby zone. Tap the floor to walk." onPointerDown={walkTo}>
-            <div className={'game-world-layer'+(room?' game-world-room':' game-world-city')} ref={worldRef} style={{width:zoom*100+'%',height:zoom*100+'%',left:-cameraX+'%',top:-cameraY+'%'}}>
+            <div className={'game-world-layer'+(room?' game-world-room':' game-world-city')+(phaserReady?' game-phaser-active':'')} ref={worldRef} style={{width:zoom*100+'%',height:zoom*100+'%',left:-cameraX+'%',top:-cameraY+'%'}}>
+            <PhaserWorld position={position} moving={moving} facing={facing} room={room?.id??null} onReady={setPhaserReady}/>
             {room ? <><RoomArt key={room.id} name={roomArt[room.id]} alt="" className="game-interior-background"/><div className="game-room-shade" aria-hidden="true"/><div className="game-room-title" aria-hidden="true">{roomNames[room.id]}</div>{roomStations[room.id].map(item=><button type="button" key={item.id} className={'game-station'+(collected.includes(item.id)?' is-discovered':'')+(nearStation?.id===item.id?' is-near':'')} style={{left:stationMarker(room,item).x+'%',top:stationMarker(room,item).y+'%'}} title={item.title} aria-label={item.title} onClick={()=>inspect(item)}><Picture src={item.logo}/><strong>{item.title}</strong>{collected.includes(item.id)&&<Check size={14}/>}</button>)}<button className="game-exit-door" style={{left:roomSpawns[room.id].x+'%'}} onClick={exitRoom}><ArrowLeft size={15}/> CITY EXIT</button></> : <><div className="game-spawn" style={{left:spawn.x+'%',top:spawn.y+'%'}} aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} data-zone={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}</>}
             {visibleShards.map(item=><button type="button" key={item.id} className="game-shard" style={{left:item.x+'%',top:item.y+'%',color:item.color}} onClick={()=>{if(distance(positionRef.current,item)<=8)collect(item);else{route.current=findPath(positionRef.current,item,obstaclesFor(roomRef.current),floorFor(roomRef.current));target.current=route.current.shift()??null;if(!target.current)setMessage('Approach the data key from another direction.')}}} aria-label={'Recover '+item.name}><img src="/images/game/data-shard.svg" alt="" draggable={false}/><span>DATA KEY</span></button>)}
             {!room&&<button type="button" className={'game-secret-vault'+(vaultReady?' is-ready':'')} style={{left:vaultPosition.x+'%',top:vaultPosition.y+'%'}} onClick={()=>{if(distance(positionRef.current,vaultPosition)<=12)openSpecial('vault');else{route.current=findPath(positionRef.current,vaultPosition,obstaclesFor(null));target.current=route.current.shift()??null;setMessage(vaultReady?'Approach the vault and press E.':'Secret vault — six data keys required.')}}} aria-label="Secret vault"><img src="/images/game/secret-vault.svg" alt=""/><strong>{vaultUnlocked?'VAULT OPEN':vaultReady?'VAULT READY':'LOCKED VAULT'}</strong></button>}
