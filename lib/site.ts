@@ -1,12 +1,12 @@
 export const site = {
   name: 'Malek Kadri',
-  title: 'Computer Engineer / Full Stack Developer',
+  title: 'Software Engineer — Backend & Open Source',
   location: 'Tunis, Tunisia',
   email: 'malek.kadri100@gmail.com',
   phone: '+216 27 414 462',
-  github: 'https://github.com/malek-kadri',
+  github: 'https://github.com/malekkadri',
   linkedin: 'https://linkedin.com/in/malek-kadri',
-  url: 'https://malek-kadri.vercel.app',
+  url: 'https://malekkadri.me',
 } as const
 
 export const navigation = [
