@@ -43,10 +43,12 @@ export function Hero() {
         </Link>
 
         <div className="split-home-portrait">
-          <div className="split-home-photo" ref={photoRef}>
-            <Image src={portrait} alt="Portrait of Malek Kadri" fill priority sizes="(max-width: 700px) 88vw, (max-width: 1020px) 45vw, 430px" className="split-home-natural" />
+          <div className="split-home-photo" ref={photoRef} tabIndex={0} role="button" aria-label="Toggle between human and robot portraits" aria-pressed={robot === 100} onClick={(event) => { if (event.detail === 0 || window.matchMedia('(hover: none), (pointer: coarse)').matches) setRobot(value => value === 100 ? 0 : 100) }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setRobot(value => value === 100 ? 0 : 100) } }}>
+            <Image src={portrait} alt="Portrait of Malek Kadri" fill priority sizes="(max-width: 700px) 88vw, (max-width: 1020px) 55vw, 620px" className="split-home-natural" />
             <div className="split-home-code-layer" aria-hidden="true">
-              <Image src={robotPortrait} alt="" fill loading="eager" sizes="(max-width: 700px) 88vw, (max-width: 1020px) 45vw, 430px" className="split-home-code-image" />
+              <Image src={robotPortrait} alt="" fill loading="eager" sizes="(max-width: 700px) 88vw, (max-width: 1020px) 55vw, 620px" className="split-home-code-image" />
+              <div className="split-home-blueprint" />
+              <div className="split-home-code-text"><span>&lt;?php</span><br />namespace OpenSource;<br /><br />final class Engineer<br />&#123;<br />&nbsp; public function build(): void<br />&nbsp; &#123;<br />&nbsp;&nbsp; // Make it better.<br />&nbsp; &#125;<br />&#125;</div>
             </div>
             <div className="split-home-divider" style={{ opacity: robot === 0 || robot === 100 ? 0 : 1 }} aria-hidden="true"><span>+</span></div>
             <div className="split-home-photo-caption" aria-hidden="true"><span>01 / HUMAN</span><span>02 / ROBOT</span></div>
@@ -62,12 +64,6 @@ export function Hero() {
       </div>
 
       <div className="split-home-footer">
-        <p className="split-home-hint" aria-hidden="true">MOVE YOUR CURSOR TO EXPLORE BOTH SIDES</p>
-        <div className="split-home-control">
-          <button type="button" onClick={() => setRobot(0)} aria-label="Show human portrait">Human</button>
-          <input type="range" min={0} max={100} value={robot} onChange={(event) => setRobot(Number(event.target.value))} aria-label="Human to robot portrait transformation" aria-valuetext={robot === 0 ? 'Human' : robot === 100 ? 'Robot' : robot + '% robot'} />
-          <button type="button" onClick={() => setRobot(100)} aria-label="Show robot portrait">Robot</button>
-        </div>
         <div className="split-home-actions">
           <Link className="button button-primary" href="/contact">Discuss your project <ArrowUpRight aria-hidden="true" /></Link>
           <Link className="button button-ghost" href="/about">More about me <ArrowUpRight aria-hidden="true" /></Link>
@@ -81,43 +77,44 @@ export function Hero() {
         .split-home-header h1 { margin:0; font-size:clamp(2.3rem,5vw,5rem); font-weight:550; line-height:1; letter-spacing:-.065em; }
         .split-home-header h1 span { color:var(--muted-foreground); }
         .split-home-header > p:last-child { margin:14px auto 0; font-size:clamp(.88rem,1.3vw,1rem); color:var(--muted-foreground); line-height:1.6; }
-        .split-home-stage { --split:50%; position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr); align-items:center; gap:clamp(18px,3vw,42px); padding:30px 0 20px; }
+        .split-home-stage { --split:50%; position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr); align-items:center; gap:clamp(14px,2vw,30px); padding:24px 0 24px; }
         .split-home-stage::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(ellipse at center,rgba(168,230,207,.12),transparent 67%),linear-gradient(90deg,var(--border) 1px,transparent 1px),linear-gradient(var(--border) 1px,transparent 1px); background-size:auto,48px 48px,48px 48px; mask-image:radial-gradient(ellipse,#000 10%,transparent 76%); opacity:.55; }
         .split-home-role { display:block; position:relative; z-index:2; padding:18px 0; min-width:0; }
         .split-home-index { color:var(--accent); font:10px var(--font-plex-mono),monospace; letter-spacing:.13em; }
-        .split-home-role h2 { font-size:clamp(1.8rem,4.1vw,4.2rem); font-weight:570; letter-spacing:-.075em; line-height:1.05; margin:17px 0 18px; white-space:nowrap; }
+        .split-home-role h2 { font-size:clamp(1.8rem,3.6vw,3.8rem); font-weight:570; letter-spacing:-.075em; line-height:1.05; margin:17px 0 18px; white-space:nowrap; }
         .split-home-role h2 span { color:var(--accent); }
         .split-home-role p { font-size:clamp(.88rem,1.28vw,1rem); line-height:1.72; margin:0; color:var(--muted-foreground); max-width:32ch; }
         .split-home-contributor { text-align:right; }
         .split-home-contributor p { margin-left:auto; }
-        .split-home-contributor h2 { font-family:var(--font-plex-mono),monospace; font-size:clamp(1.65rem,3.8vw,3.9rem); font-weight:500; letter-spacing:-.1em; }
+        .split-home-contributor h2 { font-family:var(--font-plex-mono),monospace; font-size:clamp(1.65rem,3.4vw,3.6rem); font-weight:500; letter-spacing:-.1em; }
         .split-home-link { display:inline-flex; align-items:center; gap:8px; margin-top:24px; padding-bottom:6px; border-bottom:1px solid var(--border); font:10px var(--font-plex-mono),monospace; text-transform:uppercase; letter-spacing:.07em; color:var(--foreground); transition:color .2s,border-color .2s; }
         .split-home-link svg { flex:none; width:15px; height:15px; color:var(--accent); transition:transform .25s; }
         .split-home-role:hover .split-home-link,.split-home-role:focus-visible .split-home-link { color:var(--accent); border-color:var(--accent); }
         .split-home-role:hover .split-home-link svg { transform:translate(3px,-3px); }
-        .split-home-portrait { position:relative; width:100%; max-width:430px; justify-self:center; padding:8px; border:1px solid var(--border); }
+        .split-home-portrait { position:relative; width:100%; max-width:620px; justify-self:center; padding:8px; border:1px solid var(--border); }
         .split-home-portrait::before,.split-home-portrait::after { content:''; position:absolute; width:24px; height:24px; pointer-events:none; }
         .split-home-portrait::before { top:-1px; left:-1px; border-top:1px solid var(--accent); border-left:1px solid var(--accent); }
         .split-home-portrait::after { bottom:-1px; right:-1px; border-bottom:1px solid var(--accent); border-right:1px solid var(--accent); }
-        .split-home-photo { position:relative; aspect-ratio:4/4.3; overflow:hidden; background:#162321; }
+        .split-home-photo { position:relative; aspect-ratio:4/4.5; overflow:hidden; background:#162321; }
         .split-home-photo img { object-fit:cover; object-position:center 24%; }
         .split-home-natural { filter:none; }
         .split-home-code-layer { position:absolute; inset:0; overflow:hidden; clip-path:inset(0 0 0 var(--split)); transition:clip-path .28s cubic-bezier(.2,.8,.2,1); background:#102a28; }
-        .split-home-code-image { filter:none; }
-        .split-home-control { display:flex; align-items:center; gap:12px; width:min(100%, 340px); }
-        .split-home-control input { flex:1; min-width:0; accent-color:var(--accent); cursor:ew-resize; }
-        .split-home-control button { background:transparent; border:0; color:var(--muted-foreground); font:10px var(--font-plex-mono),monospace; padding:8px 4px; cursor:pointer; text-transform:uppercase; }
-        .split-home-control button:hover,.split-home-control button:focus-visible { color:var(--accent); }
+        .split-home-code-image { filter:grayscale(1) contrast(1.16) brightness(.91); }
+        .split-home-blueprint { position:absolute; inset:0; background:linear-gradient(145deg,#19b979,#064e38); mix-blend-mode:color; opacity:.83; pointer-events:none; }
+        .split-home-code-layer::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent 0 4px,rgba(168,230,207,.12) 5px 6px),linear-gradient(transparent 35%,rgba(5,24,19,.75)); pointer-events:none; }
+        .split-home-code-text { position:absolute; z-index:1; right:clamp(14px,3vw,26px); bottom:36px; text-align:left; font:clamp(8px,1vw,13px)/1.65 var(--font-plex-mono),monospace; color:#a8f6cf; text-shadow:0 1px 6px #00140d; pointer-events:none; }
+        .split-home-code-text span { color:#fff; }
+        .split-home-photo:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+        @media (hover:none),(pointer:coarse) { .split-home-photo { cursor:pointer; } }
         .split-home-divider { position:absolute; z-index:2; top:0; bottom:0; left:var(--split); width:1px; background:var(--accent); box-shadow:0 0 12px #a8e6cf; transition:left .28s cubic-bezier(.2,.8,.2,1),opacity .18s; pointer-events:none; }
         .split-home-divider span { display:grid; place-items:center; position:absolute; top:50%; left:0; transform:translate(-50%,-50%); width:22px; height:22px; border:1px solid var(--accent); border-radius:50%; color:var(--accent); background:#10231d; font:14px monospace; }
         .split-home-photo-caption { position:absolute; z-index:3; bottom:0; left:0; right:0; display:flex; justify-content:space-between; padding:11px; color:#e3f5ed; background:linear-gradient(transparent,rgba(0,0,0,.7)); font:8px var(--font-plex-mono),monospace; letter-spacing:.1em; pointer-events:none; }
         .split-home-footer { display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; }
-        .split-home-hint { margin:0; color:var(--muted-foreground); font:9px var(--font-plex-mono),monospace; letter-spacing:.14em; }
         .split-home-actions,.split-home-social { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
         .split-home-social { gap:22px; color:var(--muted-foreground); font:10px var(--font-plex-mono),monospace; text-transform:uppercase; letter-spacing:.12em; }
         .split-home-social a:hover { color:var(--accent); }
         @media (max-width:900px) and (min-width:701px) { .split-home-role h2 { font-size:clamp(1.65rem,3.7vw,2.6rem); } .split-home-stage { gap:16px; } }
-        @media (max-width:700px) { .split-home { min-height:0; padding:46px 0; } .split-home-stage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 16px; padding:30px 0 18px; } .split-home-portrait { grid-column:1/-1; grid-row:1; max-width:360px; } .split-home-role { align-self:start; padding:0; } .split-home-role h2 { font-size:clamp(1.55rem,6vw,2.8rem); margin:10px 0; } .split-home-role p { font-size:.82rem; line-height:1.6; } .split-home-link { margin-top:14px; font-size:9px; } .split-home-hint { display:none; } .split-home-actions { width:100%; } .split-home-actions .button { flex:1 1 145px; padding-inline:10px; } }
+        @media (max-width:700px) { .split-home { min-height:0; padding:46px 0; } .split-home-stage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 16px; padding:30px 0 18px; } .split-home-portrait { grid-column:1/-1; grid-row:1; max-width:480px; } .split-home-role { align-self:start; padding:0; } .split-home-role h2 { font-size:clamp(1.55rem,6vw,2.8rem); margin:10px 0; } .split-home-role p { font-size:.82rem; line-height:1.6; } .split-home-link { margin-top:14px; font-size:9px; } .split-home-actions { width:100%; } .split-home-actions .button { flex:1 1 145px; padding-inline:10px; } }
         @media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) { .split-home-hint { display:none; } }
         @media (prefers-reduced-motion:reduce) { .split-home-code-layer,.split-home-divider { transition:none; } }
       `}</style>
