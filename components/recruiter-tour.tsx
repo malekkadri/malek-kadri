@@ -2,7 +2,7 @@
 
 import { useState,useEffect,useRef } from 'react'
 import Link from 'next/link'
-import { ArrowLeft,ArrowRight,ArrowUpRight,Check,Gamepad2,Clock,Briefcase,Code,GraduationCap,Github,Mail } from 'lucide-react'
+import { ArrowLeft,ArrowRight,ArrowUpRight,Check,Gamepad2,Clock,Briefcase,Code,GraduationCap,GitBranch,Mail } from 'lucide-react'
 import { site } from '@/lib/site'
 import { education } from '@/lib/education'
 import { experience } from '@/lib/experience'
@@ -14,7 +14,7 @@ const stops=[
   {id:'profile',label:'Profile',title:'Backend & open source',seconds:15,Icon:Code},
   {id:'project',label:'Architecture',title:'Prisme CRM',seconds:25,Icon:Briefcase},
   {id:'career',label:'Career',title:'Professional experience',seconds:20,Icon:Briefcase},
-  {id:'source',label:'Open source',title:'Public contributions',seconds:15,Icon:Github},
+  {id:'source',label:'Open source',title:'Public contributions',seconds:15,Icon:GitBranch},
   {id:'contact',label:'Connect',title:'Education & contact',seconds:15,Icon:GraduationCap},
 ] as const
 const prisme=projects.find(p=>p.slug==='prisme-crm')

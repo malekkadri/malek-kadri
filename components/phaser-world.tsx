@@ -12,8 +12,8 @@ const artwork: Record<string,string> = {
 }
 const walkFrames=['robot-step-left','robot-step-neutral','robot-step-right','robot-step-neutral']
 
-// The canvas is a presentation layer. Existing room navigation and accessible HTML
-// controls remain authoritative, and remain usable if the renderer cannot boot.
+// The Phaser scene drives the simulation clock and Arcade motion integration.
+// Authored floor polygons and accessible HTML interactions remain authoritative.
 export function PhaserWorld({position,moving,facing,room,onReady,onFrame,lowPower}:Props) {
   const host=useRef<HTMLDivElement>(null)
   const view=useRef<View>({position,moving,facing,room})
@@ -40,13 +40,16 @@ export function PhaserWorld({position,moving,facing,room,onReady,onFrame,lowPowe
             if(!this.body||seconds<=0)return {x:point.x+delta.x,y:point.y+delta.y}
             // Work in normalized map coordinates (10 physics units per map percent).
             const body=this.body
-            body.reset(point.x*10,point.y*10)
-            const x=body.x,y=body.y
-            body.setVelocity(delta.x*10/seconds,delta.y*10/seconds)
-            this.physics.world.step(seconds)
-            const next={x:point.x+(body.x-x)/10,y:point.y+(body.y-y)/10}
-            body.stop()
-            return Number.isFinite(next.x)&&Number.isFinite(next.y)?next:{x:point.x+delta.x,y:point.y+delta.y}
+            try{
+              body.reset(point.x*10,point.y*10)
+              const x=body.x,y=body.y
+              body.setVelocity(delta.x*10/seconds,delta.y*10/seconds)
+              this.physics.world.step(seconds)
+              const next={x:point.x+(body.x-x)/10,y:point.y+(body.y-y)/10}
+              body.stop()
+              if(Number.isFinite(next.x)&&Number.isFinite(next.y))return next
+            }catch{body.stop()}
+            return {x:point.x+delta.x,y:point.y+delta.y}
           }
           private backdrop?: PhaserTypes.GameObjects.Image
           private robot?: PhaserTypes.GameObjects.Sprite
