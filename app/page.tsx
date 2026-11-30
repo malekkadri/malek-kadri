@@ -15,7 +15,7 @@ import { Footer } from '@/components/footer'
 import { featuredProjects } from '@/lib/projects'
 import { expertise } from '@/lib/expertise'
 
-export const metadata: Metadata = { title: 'Malek Kadri — Full Stack Developer & Computer Engineer', description: 'Product-oriented computer engineer building full-stack applications, ERP/CRM workflows, e-commerce systems, APIs, automation, and reliable production infrastructure.' }
+export const metadata: Metadata = { title: 'Malek Kadri — Software Engineer — Backend & Open Source', description: 'Software engineer specializing in PHP, Symfony, Laravel, ERP/CRM, secure APIs, multi-tenant PostgreSQL applications and open-source contributions.' }
 
 const problems = [
   { title: 'Manual business workflows', text: 'Transform repetitive administrative processes into maintainable applications and automated workflows.', icon: Repeat2 },
@@ -23,7 +23,7 @@ const problems = [
   { title: 'Complex e-commerce operations', text: 'Connect commerce to orders, payments, delivery, customer service, and ERP workflows.', icon: ShoppingCart },
   { title: 'Unreliable production applications', text: 'Debug, stabilize, and improve applications already used by customers and operational teams.', icon: RefreshCw },
   { title: 'Deployment and quality problems', text: 'Implement CI/CD, automated tests, static analysis, security checks, and reproducible workflows.', icon: GitBranch },
-  { title: 'Data synchronization', text: 'Design offline/online synchronization, real-time updates, webhooks, and external platform integrations.', icon: CloudCog },
+  { title: 'Data synchronization', text: 'Design reliable synchronization with idempotency, retries, resumable jobs, APIs and webhooks.', icon: CloudCog },
 ] as const
 
 const pillars = [
@@ -36,6 +36,11 @@ const pillars = [
 
 export default function Home() {
   return <main id="top"><Navbar /><Hero /><TechnologyMarquee />
+    <section id="open-source" className="section section-border shell"><SectionHeading index="OSS" label="Open source" title="Contributing to the tools I use." note="Contribution figures from November 2026." /><div className="problems-grid">
+<article><div><span>01 / SYMFONY</span><GitBranch aria-hidden="true" /></div><h3>Top 100 · #82</h3><p>42 merged Symfony core pull requests as of November 2026. Work across Messenger, DependencyInjection, HttpFoundation, PropertyAccess, ExpressionLanguage and Finder.</p><p><a href="https://github.com/symfony/symfony/pull/67547">Messenger #67547 ↗</a> · <a href="https://github.com/symfony/symfony/pull/68472">HttpFoundation #68472 ↗</a> · <a href="https://github.com/symfony/symfony/pull/68468">Finder #68468 ↗</a></p></article>
+<article><div><span>02 / LARAVEL</span><GitBranch aria-hidden="true" /></div><h3>2 merged PRs</h3><p>Surveyor scalar JsonSerializable / array-shape inference and SFTP port typing in the official documentation.</p><p><a href="https://github.com/laravel/surveyor/pull/103">Surveyor #103 ↗</a> · <a href="https://github.com/laravel/docs/pull/11418">Docs #11418 ↗</a></p></article>
+<article><div><span>03 / PHP</span><GitBranch aria-hidden="true" /></div><h3>7 merged docs PRs</h3><p>Documentation improvements for error handlers, streams, symlinks, Reflection, iconv, sockets and MySQLi. Proposed xxHash PGO build correction in PHP core (open as of November 2026).</p><p><a href="https://github.com/php/doc-en/pull/6143">Docs #6143 ↗</a> · <a href="https://github.com/php/php-src/pull/25716">PHP core #25716 ↗</a></p></article>
+</div><a className="underlined-link" href="https://github.com/malekkadri">View GitHub profile <ArrowUpRight aria-hidden="true" /></a></section>
     <section className="section shell"><SectionHeading index="01" label="Business problems" title="Problems I can help you solve." note="The technology follows the operational problem — not the other way around." /><div className="problems-grid">{problems.map((problem, index) => { const Icon = problem.icon; return <article key={problem.title}><div><span>0{index + 1}</span><Icon aria-hidden="true" /></div><h3>{problem.title}</h3><p>{problem.text}</p></article> })}</div></section>
     <section className="section section-border shell"><SectionHeading index="02" label="Selected work" title="Systems with a purpose." note="Commerce experiences, operational tools, and connected platforms shaped around real workflows." /><div className="project-grid">{featuredProjects.map((project, index) => <ProjectCard key={project.slug} project={project} index={index} />)}</div><Link href="/work" className="underlined-link">Explore all projects <ArrowUpRight /></Link></section>
     <ProjectCta />
