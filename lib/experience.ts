@@ -1,4 +1,4 @@
-export type Experience = { company: string; slug: string; role: string; period: string; summary: string; responsibilities: string[]; technologies: string[]; projects?: string[] }
+export type Experience = { company: string; slug: string; role: string; period: string; summary: string; responsibilities: string[]; technologies: string[]; projects?: string[]; logo?: string }
 
 export const experience: Experience[] = [
   {
@@ -34,6 +34,7 @@ export const experience: Experience[] = [
   {
     "company": "AXELITES",
     "slug": "axelites",
+    "logo": "/images/axelites.jpg",
     "role": "Software Engineer (Full-time)",
     "period": "Feb. 2026 — Oct. 2026",
     "summary": "Backend engineering for Symfony/Logidav ERP, Magento 2 Menzzo integrations and Laravel services across commerce and after-sales workflows.",
@@ -70,6 +71,7 @@ export const experience: Experience[] = [
   {
     "company": "Eco-Call",
     "slug": "eco-call",
+    "logo": "/images/experience/eco-call.webp",
     "role": "Software Engineer (Full-time)",
     "period": "Feb. 2025 — Feb. 2026",
     "summary": "Business platforms, CRM and back-office workflows, reservation synchronization and field-service integrations.",
@@ -138,6 +140,7 @@ export const experience: Experience[] = [
   {
     "company": "WICO",
     "slug": "wico",
+    "logo": "/images/wico.jpg",
     "role": "Full Stack Developer (Part-time)",
     "period": "Oct. 2021 — Jan. 2024",
     "summary": "Part-time backend and web development alongside engineering studies, including document generation and SMS marketing automation.",

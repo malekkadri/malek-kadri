@@ -94,3 +94,12 @@ a:focus-visible,button:focus-visible { outline:2px solid var(--accent); outline-
 .footer-social { flex-direction:column;align-items:flex-start;gap:8px; }
 @media (max-width:767px) { .technology-item svg { width:30px;height:30px;flex-basis:30px; } .social-brand-links a { padding:7px 9px; } }
 @media (prefers-reduced-motion:reduce) { .social-brand-links a { transition:none; } .social-brand-links a:hover { transform:none; } }
+
+/* Original organization artwork in consistent, non-cropped logo frames. */
+.organization-logo { position:relative;width:58px;height:58px;flex:none;padding:5px;border:1px solid var(--border);border-radius:8px;background:#fff;overflow:hidden; }
+.organization-logo img { object-fit:contain;padding:5px; }
+.education-timeline .timeline-marker { padding-right:10px; }
+.career-company-logo { width:112px;height:64px;margin:0 0 15px; }
+.career-project-brand { display:flex;align-items:center;gap:10px;margin-top:12px; }
+.career-project-brand .organization-logo { width:98px;height:60px; }
+.career-project-brand>span { margin:0; }
