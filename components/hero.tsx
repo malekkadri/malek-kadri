@@ -1,24 +1,29 @@
 'use client'
 
-import type { PointerEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { CSSProperties, PointerEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { site } from '@/lib/site'
 
 const portrait = '/images/profile-image-cv-v2.png'
+const robotPortrait = '/images/profile-robot.webp'
 const github = 'https://github.com/malekkadri'
 
 export function Hero() {
+  const [robot, setRobot] = useState(50)
+  const photoRef = useRef<HTMLDivElement>(null)
+
   function move(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
-    event.currentTarget.style.setProperty('--split', (92 - ratio * 84).toFixed(2) + '%')
+    const rect = photoRef.current?.getBoundingClientRect()
+    if (!rect || !rect.width) return
+    setRobot(Math.round(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * 100))
   }
 
-  function reset(event: PointerEvent<HTMLDivElement>) {
-    event.currentTarget.style.removeProperty('--split')
+  function reset() {
+    setRobot(50)
   }
 
   return (
@@ -29,8 +34,8 @@ export function Hero() {
         <p>Building useful software. Giving back to the code that powers it.</p>
       </header>
 
-      <div className="split-home-stage" onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
-        <Link href="/work" className="split-home-role split-home-engineer">
+      <div className="split-home-stage" style={{ '--split': `${100 - robot}%` } as CSSProperties} onPointerMove={move} onPointerLeave={reset} onPointerCancel={reset}>
+        <Link href="/work" onFocus={() => setRobot(0)} className="split-home-role split-home-engineer">
           <span className="split-home-index">01 / BUILD</span>
           <h2>engineer<span>.</span></h2>
           <p>Software engineer specializing in backend systems, PHP, Symfony, Laravel, secure APIs and multi-tenant business applications.</p>
@@ -38,19 +43,17 @@ export function Hero() {
         </Link>
 
         <div className="split-home-portrait">
-          <div className="split-home-photo">
+          <div className="split-home-photo" ref={photoRef}>
             <Image src={portrait} alt="Portrait of Malek Kadri" fill priority sizes="(max-width: 700px) 88vw, (max-width: 1020px) 45vw, 430px" className="split-home-natural" />
             <div className="split-home-code-layer" aria-hidden="true">
-              <Image src={portrait} alt="" fill sizes="(max-width: 700px) 88vw, (max-width: 1020px) 45vw, 430px" className="split-home-code-image" />
-              <div className="split-home-blueprint" />
-              <div className="split-home-code-text"><span>&lt;?php</span><br />namespace OpenSource;<br /><br />final class Engineer<br />&#123;<br />&nbsp; public function build() &#123; ... &#125;<br />&#125;</div>
+              <Image src={robotPortrait} alt="" fill loading="eager" sizes="(max-width: 700px) 88vw, (max-width: 1020px) 45vw, 430px" className="split-home-code-image" />
             </div>
-            <div className="split-home-divider" aria-hidden="true"><span>+</span></div>
-            <div className="split-home-photo-caption" aria-hidden="true"><span>01 / HUMAN</span><span>02 / CODE</span></div>
+            <div className="split-home-divider" style={{ opacity: robot === 0 || robot === 100 ? 0 : 1 }} aria-hidden="true"><span>+</span></div>
+            <div className="split-home-photo-caption" aria-hidden="true"><span>01 / HUMAN</span><span>02 / ROBOT</span></div>
           </div>
         </div>
 
-        <a href="/#open-source" className="split-home-role split-home-contributor">
+        <a href="/#open-source" onFocus={() => setRobot(100)} className="split-home-role split-home-contributor">
           <span className="split-home-index">02 / CONTRIBUTE</span>
           <h2><span>&lt;</span>coder<span>&gt;</span></h2>
           <p>Passionate about clean code, open-source software and building reliable, maintainable solutions.</p>
@@ -60,6 +63,11 @@ export function Hero() {
 
       <div className="split-home-footer">
         <p className="split-home-hint" aria-hidden="true">MOVE YOUR CURSOR TO EXPLORE BOTH SIDES</p>
+        <div className="split-home-control">
+          <button type="button" onClick={() => setRobot(0)} aria-label="Show human portrait">Human</button>
+          <input type="range" min={0} max={100} value={robot} onChange={(event) => setRobot(Number(event.target.value))} aria-label="Human to robot portrait transformation" aria-valuetext={robot === 0 ? 'Human' : robot === 100 ? 'Robot' : robot + '% robot'} />
+          <button type="button" onClick={() => setRobot(100)} aria-label="Show robot portrait">Robot</button>
+        </div>
         <div className="split-home-actions">
           <Link className="button button-primary" href="/contact">Discuss your project <ArrowUpRight aria-hidden="true" /></Link>
           <Link className="button button-ghost" href="/about">More about me <ArrowUpRight aria-hidden="true" /></Link>
@@ -93,14 +101,14 @@ export function Hero() {
         .split-home-portrait::after { bottom:-1px; right:-1px; border-bottom:1px solid var(--accent); border-right:1px solid var(--accent); }
         .split-home-photo { position:relative; aspect-ratio:4/4.3; overflow:hidden; background:#162321; }
         .split-home-photo img { object-fit:cover; object-position:center 24%; }
-        .split-home-natural { filter:saturate(.86) contrast(1.04); }
+        .split-home-natural { filter:none; }
         .split-home-code-layer { position:absolute; inset:0; overflow:hidden; clip-path:inset(0 0 0 var(--split)); transition:clip-path .28s cubic-bezier(.2,.8,.2,1); background:#102a28; }
-        .split-home-code-image { filter:grayscale(1) contrast(1.35) brightness(.85); }
-        .split-home-blueprint { position:absolute; inset:0; background:linear-gradient(145deg,#0c634b,#062b27); mix-blend-mode:color; opacity:.9; }
-        .split-home-code-layer::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg,transparent 0 4px,rgba(168,230,207,.12) 5px 6px),linear-gradient(transparent 45%,rgba(5,24,19,.8)); pointer-events:none; }
-        .split-home-code-text { position:absolute; z-index:1; right:12px; bottom:40px; text-align:left; font:clamp(7px,.85vw,11px)/1.7 var(--font-plex-mono),monospace; color:#b5f1d6; text-shadow:0 1px 6px #00140d; opacity:.92; }
-        .split-home-code-text span { color:#fff; }
-        .split-home-divider { position:absolute; z-index:2; top:0; bottom:0; left:var(--split); width:1px; background:var(--accent); box-shadow:0 0 12px #a8e6cf; transition:left .28s cubic-bezier(.2,.8,.2,1); pointer-events:none; }
+        .split-home-code-image { filter:none; }
+        .split-home-control { display:flex; align-items:center; gap:12px; width:min(100%, 340px); }
+        .split-home-control input { flex:1; min-width:0; accent-color:var(--accent); cursor:ew-resize; }
+        .split-home-control button { background:transparent; border:0; color:var(--muted-foreground); font:10px var(--font-plex-mono),monospace; padding:8px 4px; cursor:pointer; text-transform:uppercase; }
+        .split-home-control button:hover,.split-home-control button:focus-visible { color:var(--accent); }
+        .split-home-divider { position:absolute; z-index:2; top:0; bottom:0; left:var(--split); width:1px; background:var(--accent); box-shadow:0 0 12px #a8e6cf; transition:left .28s cubic-bezier(.2,.8,.2,1),opacity .18s; pointer-events:none; }
         .split-home-divider span { display:grid; place-items:center; position:absolute; top:50%; left:0; transform:translate(-50%,-50%); width:22px; height:22px; border:1px solid var(--accent); border-radius:50%; color:var(--accent); background:#10231d; font:14px monospace; }
         .split-home-photo-caption { position:absolute; z-index:3; bottom:0; left:0; right:0; display:flex; justify-content:space-between; padding:11px; color:#e3f5ed; background:linear-gradient(transparent,rgba(0,0,0,.7)); font:8px var(--font-plex-mono),monospace; letter-spacing:.1em; pointer-events:none; }
         .split-home-footer { display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; }
@@ -109,7 +117,7 @@ export function Hero() {
         .split-home-social { gap:22px; color:var(--muted-foreground); font:10px var(--font-plex-mono),monospace; text-transform:uppercase; letter-spacing:.12em; }
         .split-home-social a:hover { color:var(--accent); }
         @media (max-width:900px) and (min-width:701px) { .split-home-role h2 { font-size:clamp(1.65rem,3.7vw,2.6rem); } .split-home-stage { gap:16px; } }
-        @media (max-width:700px) { .split-home { min-height:0; padding:46px 0; } .split-home-stage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 16px; padding:30px 0 18px; } .split-home-portrait { grid-column:1/-1; grid-row:1; max-width:360px; } .split-home-role { align-self:start; padding:0; } .split-home-role h2 { font-size:clamp(1.55rem,6vw,2.8rem); margin:10px 0; } .split-home-role p { font-size:.82rem; line-height:1.6; } .split-home-link { margin-top:14px; font-size:9px; } .split-home-hint { display:none; } .split-home-code-text { font-size:9px; } .split-home-actions { width:100%; } .split-home-actions .button { flex:1 1 145px; padding-inline:10px; } }
+        @media (max-width:700px) { .split-home { min-height:0; padding:46px 0; } .split-home-stage { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 16px; padding:30px 0 18px; } .split-home-portrait { grid-column:1/-1; grid-row:1; max-width:360px; } .split-home-role { align-self:start; padding:0; } .split-home-role h2 { font-size:clamp(1.55rem,6vw,2.8rem); margin:10px 0; } .split-home-role p { font-size:.82rem; line-height:1.6; } .split-home-link { margin-top:14px; font-size:9px; } .split-home-hint { display:none; } .split-home-actions { width:100%; } .split-home-actions .button { flex:1 1 145px; padding-inline:10px; } }
         @media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) { .split-home-hint { display:none; } }
         @media (prefers-reduced-motion:reduce) { .split-home-code-layer,.split-home-divider { transition:none; } }
       `}</style>
