@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useRef } from 'react'
-import type { KeyboardEvent } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import type { PointerEvent } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Gamepad2, RotateCcw, Check, X } from 'lucide-react'
 import { TechnologyIcon } from './technology-icon'
@@ -48,47 +48,161 @@ export function PortfolioGame() {
   const [active, setActive] = useState<Zone | null>(null)
   const [message, setMessage] = useState('Explore all six zones to unlock the mission.')
   const arenaRef = useRef<HTMLDivElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDialogElement>(null)
+  const held = useRef(new Set<string>())
+  const positionRef = useRef<Position>(spawn)
+  const target = useRef<Position | null>(null)
+  const [moving, setMoving] = useState(false)
+  const [facing, setFacing] = useState(1)
+  const activeRef = useRef<Zone | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
   const near = nearestZone(position)
 
-  function move(dx: number, dy: number) {
-    if (active) return
-    setPosition(p => ({ x: Math.max(7, Math.min(93, p.x + dx)), y: Math.max(7, Math.min(93, p.y + dy)) }))
-  }
+  const updatePosition = useCallback((next: Position) => {
+    positionRef.current = next
+    setPosition(next)
+  }, [])
 
-  function enter(zone: Zone) {
-    setPosition({ x: zone.x, y: zone.y })
+  const enter = useCallback((zone: Zone) => {
+    if (activeRef.current) return
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    held.current.clear()
+    target.current = null
+    setMoving(false)
+    activeRef.current = zone
+    updatePosition({ x: zone.x, y: zone.y })
     setActive(zone)
     setVisited(previous => previous.includes(zone.id) ? previous : [...previous, zone.id])
     setMessage(zone.name + ' discovered.')
-    // Focus the panel only when opening it, so keyboard and screen-reader users can explore its content.
-    requestAnimationFrame(() => panelRef.current?.focus())
-  }
+  }, [updatePosition])
 
-  function close() {
+  const close = useCallback(() => {
+    panelRef.current?.close()
+    activeRef.current = null
     setActive(null)
-    requestAnimationFrame(() => arenaRef.current?.focus())
-  }
+    requestAnimationFrame(() => {
+      const el = opener.current
+      if (el?.isConnected && el !== document.body) el.focus({ preventScroll: true })
+      else arenaRef.current?.focus({ preventScroll: true })
+    })
+  }, [])
 
-  function interact() {
-    if (near) enter(near)
+  const interact = useCallback(() => {
+    if (activeRef.current) return
+    const zone = nearestZone(positionRef.current)
+    if (zone) enter(zone)
     else setMessage('Move closer to a portal, or select one on the map.')
+  }, [enter])
+
+  useEffect(() => {
+    if (!active) return
+    const dialog = panelRef.current
+    if (!dialog) return
+    dialog.showModal()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      if (dialog.open) dialog.close()
+      document.body.style.overflow = previousOverflow
+    }
+  }, [active])
+
+  useEffect(() => {
+    const keys: Record<string, string> = { arrowup:'up', w:'up', arrowdown:'down', s:'down', arrowleft:'left', a:'left', arrowright:'right', d:'right' }
+    function down(event: globalThis.KeyboardEvent) {
+      if (activeRef.current || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      const el = event.target
+      if (el instanceof HTMLElement && (el.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(el.tagName))) return
+      const k = event.key.toLowerCase()
+      if (keys[k]) {
+        event.preventDefault()
+        target.current = null
+        held.current.add('key:' + k + ':' + keys[k])
+      } else if (k === 'e' || ((k === 'enter' || k === ' ') && !(el instanceof HTMLElement && el.closest('button,a')))) {
+        event.preventDefault()
+        if (!event.repeat) interact()
+      }
+    }
+    function up(event: globalThis.KeyboardEvent) {
+      const k = event.key.toLowerCase()
+      if (keys[k]) held.current.delete('key:' + k + ':' + keys[k])
+    }
+    function clear() { held.current.clear(); target.current = null; setMoving(false) }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', clear)
+    document.addEventListener('visibilitychange', clear)
+    let frame = 0
+    let last = 0
+    let wasMoving = false
+    function tick(now: number) {
+      const dt = last ? Math.min((now - last) / 1000, .05) : 0
+      last = now
+      const directions = [...held.current].map(key => key.split(':').at(-1))
+      let dx = Number(directions.includes('right')) - Number(directions.includes('left'))
+      let dy = Number(directions.includes('down')) - Number(directions.includes('up'))
+      const p = positionRef.current
+      const rect = arenaRef.current?.getBoundingClientRect()
+      const ratio = rect && rect.height ? rect.width / rect.height : 1.73
+      if (!dx && !dy && target.current) {
+        dx = (target.current.x - p.x) * ratio
+        dy = target.current.y - p.y
+        if (Math.hypot(dx, dy) < 1.3) { target.current = null; dx = 0; dy = 0 }
+      }
+      const length = Math.hypot(dx, dy)
+      const walking = !activeRef.current && length > 0
+      if (walking && dt) {
+        const step = Math.min(34 * dt, target.current ? length : Infinity)
+        if (dx) setFacing(dx < 0 ? -1 : 1)
+        const next = { x: Math.max(6, Math.min(94, p.x + dx / length * step / ratio)), y: Math.max(9, Math.min(93, p.y + dy / length * step)) }
+        if (next.x !== p.x || next.y !== p.y) updatePosition(next)
+      }
+      if (walking !== wasMoving) { wasMoving = walking; setMoving(walking) }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', clear)
+      document.removeEventListener('visibilitychange', clear)
+      held.current.clear()
+    }
+  }, [interact, updatePosition])
+
+  function padDown(event: PointerEvent<HTMLButtonElement>, direction: string) {
+    if (event.button !== 0 || activeRef.current) return
+    event.preventDefault()
+    target.current = null
+    event.currentTarget.setPointerCapture(event.pointerId)
+    held.current.add('touch:' + event.pointerId + ':' + direction)
   }
 
-  function key(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) return
-    const k = event.key.toLowerCase()
-    if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e','enter',' '].includes(k)) event.preventDefault()
-    if (k === 'arrowup' || k === 'w') move(0,-6)
-    if (k === 'arrowdown' || k === 's') move(0,6)
-    if (k === 'arrowleft' || k === 'a') move(-3.5,0)
-    if (k === 'arrowright' || k === 'd') move(3.5,0)
-    if (k === 'e' || k === 'enter' || k === ' ') interact()
+  function padUp(event: PointerEvent<HTMLButtonElement>, direction: string) {
+    held.current.delete('touch:' + event.pointerId + ':' + direction)
+  }
+
+  function step(direction: string) {
+    if (activeRef.current) return
+    target.current = null
+    const p = positionRef.current
+    updatePosition({ x: Math.max(6, Math.min(94, p.x + (direction === 'right' ? 4 : direction === 'left' ? -4 : 0))), y: Math.max(9, Math.min(93, p.y + (direction === 'down' ? 6 : direction === 'up' ? -6 : 0))) })
+  }
+
+  function walkTo(event: PointerEvent<HTMLDivElement>) {
+    if (event.target instanceof Element && event.target.closest('button')) return
+    if (!event.isPrimary || event.button !== 0 || activeRef.current) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    target.current = { x: Math.max(6, Math.min(94, (event.clientX - rect.left) / rect.width * 100)), y: Math.max(9, Math.min(93, (event.clientY - rect.top) / rect.height * 100)) }
+    arenaRef.current?.focus({ preventScroll: true })
   }
 
   function reset() {
-    setVisited([]); setPosition(spawn); setActive(null); setMessage('Mission restarted. Explore all six zones.')
-    requestAnimationFrame(() => arenaRef.current?.focus())
+    held.current.clear()
+    target.current = null
+    setVisited([]); updatePosition(spawn); setActive(null); setMoving(false); setMessage('Mission restarted. Explore all six zones.')
+    arenaRef.current?.focus({ preventScroll: true })
   }
 
   return <main className="game-mode" id="top">
@@ -98,16 +212,16 @@ export function PortfolioGame() {
       <div className="game-layout">
         <section className="game-world" aria-label="Portfolio game">
           <div className="game-map-heading"><span><i/> LIVE MAP</span><span>SECTOR 01 / {visited.length} OF 6 DISCOVERED</span></div>
-          <div className="game-arena" ref={arenaRef} tabIndex={0} onKeyDown={key} aria-label="Game arena. Use arrow keys or WASD to move, E to enter a nearby zone." onClick={event => { if (event.target === event.currentTarget) arenaRef.current?.focus() }}>
-            {zones.map(zone => <button type="button" key={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={18}/> : zone.icon}</span><strong>{zone.name}</strong></button>)}
-            <div className="game-player" style={{left:position.x+'%',top:position.y+'%'}} aria-hidden="true"><Picture src="/images/game/robot.svg" /><span>YOU</span></div>
+          <div className="game-arena" ref={arenaRef} tabIndex={0} aria-label="Game arena. Hold arrow keys or WASD to move, E to enter a nearby zone. Tap the floor to walk." onPointerDown={walkTo}>
+            <div className="game-spawn" aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}
+            <div className={'game-player' + (moving ? ' is-walking' : '')} style={{left:position.x+'%',top:position.y+'%'}} aria-hidden="true"><div className="game-player-sprite" style={{transform: 'scaleX(' + facing + ')'}}><Picture src="/images/game/robot.svg" /></div><span>YOU</span></div>
           </div>
-          <div className="game-controls"><div className="game-dpad" aria-label="Movement controls"><button onClick={()=>move(0,-6)} aria-label="Move up"><ArrowUp/></button><button onClick={()=>move(-3.5,0)} aria-label="Move left"><ArrowLeft/></button><button onClick={()=>move(0,6)} aria-label="Move down"><ArrowDown/></button><button onClick={()=>move(3.5,0)} aria-label="Move right"><ArrowRight/></button></div><button className="game-interact" onClick={interact}>E / ENTER ZONE</button><p>Arrow keys / WASD · E to interact · tap a portal on mobile</p></div>
+          <div className="game-controls"><div className="game-dpad" aria-label="Movement controls">{([{dir:'up',Icon:ArrowUp},{dir:'left',Icon:ArrowLeft},{dir:'down',Icon:ArrowDown},{dir:'right',Icon:ArrowRight}] as const).map(({dir,Icon})=><button type="button" key={dir} className={'game-pad-'+dir} onPointerDown={event=>padDown(event,dir)} onPointerUp={event=>padUp(event,dir)} onPointerCancel={event=>padUp(event,dir)} onLostPointerCapture={event=>padUp(event,dir)} onClick={event=>{if(event.detail===0)step(dir)}} aria-label={'Move '+dir}><Icon/></button>)}</div><button className="game-interact" onClick={interact}>E / ENTER ZONE</button><p>Hold WASD / arrows · E to enter · tap ground to walk</p></div>
           <p className="game-message" role="status">{visited.length === 6 ? 'MISSION COMPLETE — All six zones discovered! 600 XP earned.' : near ? 'Nearby: ' + near.name + ' — press E or tap the portal.' : message}</p>
         </section>
         <aside className="game-quests"><p className="game-kicker">MISSION LOG</p><h2>Explore the district.</h2><p>{visited.length} of 6 zones unlocked</p>{zones.map(zone => <button key={zone.id} onClick={()=>enter(zone)} className={'game-quest' + (visited.includes(zone.id) ? ' is-discovered' : '')}><span>{visited.includes(zone.id) ? <Check size={15}/> : zone.icon}</span><div><strong>{zone.name}</strong><small>{zone.category}</small></div><ArrowRight size={16}/></button>)}<button className="game-reset" onClick={reset}><RotateCcw size={16}/> Restart mission</button></aside>
       </div>
-      {active && <section className="game-panel" ref={panelRef} tabIndex={-1} onKeyDown={event=>{if(event.key==='Escape') close()}} aria-labelledby="game-zone-title"><div className="game-panel-heading"><div><p className="game-kicker">ZONE {active.icon} / DISCOVERED</p><h2 id="game-zone-title">{active.name}</h2><p>{active.category}</p></div><button className="game-close" onClick={close} aria-label="Close zone"><X size={24}/></button></div><ZoneContent zone={active}/><div className="game-panel-footer"><button onClick={close} className="game-interact"><ArrowLeft size={17}/> Back to arena</button><Link className="game-normal-link" href={active.href}>View normal page <ArrowUpRight size={17}/></Link></div></section>}
+      {active && <dialog className="game-panel game-dialog" ref={panelRef} onCancel={event=>{event.preventDefault();close()}} aria-labelledby="game-zone-title" onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close()}}}><div className="game-panel-heading"><div><p className="game-kicker">ZONE {active.icon} / DISCOVERED</p><h2 id="game-zone-title">{active.name}</h2><p>{active.category}</p></div><button autoFocus className="game-close" onClick={close} aria-label="Close zone"><X size={24}/></button></div><div className="game-dialog-body"><ZoneContent zone={active}/></div><div className="game-panel-footer"><button onClick={close} className="game-interact"><ArrowLeft size={17}/> Back to arena</button><Link className="game-normal-link" href={active.href}>View normal page <ArrowUpRight size={17}/></Link></div></dialog>}
       <footer className="game-footer"><span>MK/26 · PORTFOLIO QUEST</span><Link href="/" className="game-exit"><ArrowLeft size={18}/> BACK TO NORMAL MODE</Link></footer>
     </div>
   </main>
