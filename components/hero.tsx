@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { SocialLinks } from './social-links'
+import { usePortraitTouch } from './use-portrait-touch'
 
 const portrait = '/images/profile-image-cv-v2.png'
 const robotPortrait = '/images/profile-robot.webp'
@@ -13,6 +14,7 @@ const robotPortrait = '/images/profile-robot.webp'
 export function Hero() {
   const [robot, setRobot] = useState(50)
   const photoRef = useRef<HTMLDivElement>(null)
+  const touch = usePortraitTouch(setRobot)
 
   function move(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -21,8 +23,8 @@ export function Hero() {
     setRobot(Math.round(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * 100))
   }
 
-  function reset() {
-    setRobot(50)
+  function reset(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch') setRobot(50)
   }
 
   return (
@@ -42,7 +44,7 @@ export function Hero() {
         </Link>
 
         <div className="split-home-portrait">
-          <div className="split-home-photo" ref={photoRef} tabIndex={0} role="button" aria-label="Toggle between human and robot portraits" aria-pressed={robot === 100} onClick={(event) => { if (event.detail === 0 || window.matchMedia('(hover: none), (pointer: coarse)').matches) setRobot(value => value === 100 ? 0 : 100) }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setRobot(value => value === 100 ? 0 : 100) } }}>
+          <div className={'split-home-photo' + (touch.dragging ? ' is-touch-dragging' : '')} ref={photoRef} onPointerDown={touch.onPointerDown} onPointerMove={touch.onPointerMove} onPointerUp={touch.onPointerUp} onPointerCancel={touch.onPointerCancel} onLostPointerCapture={touch.onLostPointerCapture} tabIndex={0} role="button" aria-label="Toggle between human and robot portraits" aria-pressed={robot === 100} onClick={event => touch.onClick(event)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setRobot(value => value === 100 ? 0 : 100) } }}>
             <Image src={portrait} alt="Portrait of Malek Kadri" fill priority sizes="(max-width: 700px) 88vw, (max-width: 1020px) 55vw, 620px" className="split-home-natural" />
             <div className="split-home-code-layer" aria-hidden="true">
               <Image src={robotPortrait} alt="" fill loading="eager" sizes="(max-width: 700px) 88vw, (max-width: 1020px) 55vw, 620px" className="split-home-code-image" />
@@ -94,8 +96,9 @@ export function Hero() {
         .split-home-portrait::before,.split-home-portrait::after { content:''; position:absolute; width:24px; height:24px; pointer-events:none; }
         .split-home-portrait::before { top:-1px; left:-1px; border-top:1px solid var(--accent); border-left:1px solid var(--accent); }
         .split-home-portrait::after { bottom:-1px; right:-1px; border-bottom:1px solid var(--accent); border-right:1px solid var(--accent); }
-        .split-home-photo { position:relative; aspect-ratio:4/4.5; overflow:hidden; background:#162321; }
-        .split-home-photo img { object-fit:cover; object-position:center 24%; }
+        .split-home-photo { position:relative; aspect-ratio:4/4.5; overflow:hidden; background:#162321; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; }
+        .split-home-photo img { object-fit:cover; object-position:center 24%; pointer-events:none; -webkit-user-drag:none; }
+        .split-home-photo.is-touch-dragging .split-home-code-layer,.split-home-photo.is-touch-dragging .split-home-divider { transition:none; }
         .split-home-natural { filter:none; }
         .split-home-code-layer { position:absolute; inset:0; overflow:hidden; clip-path:inset(0 0 0 var(--split)); transition:clip-path .28s cubic-bezier(.2,.8,.2,1); background:#102a28; }
         .split-home-code-image { filter:grayscale(1) contrast(1.16) brightness(.91); }
