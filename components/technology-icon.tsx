@@ -25,6 +25,8 @@ const brandIcons: Record<string, string> = {
   "Kubernetes": "kubernetes",
   "Git": "git",
   "GitHub": "github",
+  "LinkedIn": "linkedin",
+  "Gmail": "gmail",
   "NGINX": "nginx",
   "Vitest": "vitest",
   "Playwright": "playwright",
@@ -59,7 +61,7 @@ const iconMap: Record<string, LucideIcon> = {
 
 export function TechnologyIcon({ name, className }: { name: string; className?: string }) {
   const brand = brandIcons[name]
-  if (brand) return <svg className={className} viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="1" y="1" width="38" height="38" rx="8" fill="#f1f5f3" stroke="none" /><image href={'/images/technologies/' + brand + '.svg'} x="5" y="5" width="30" height="30" preserveAspectRatio="xMidYMid meet" /></svg>
+  if (brand) return <svg className={`technology-brand-icon ${className ?? ''} `} viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="1" y="1" width="38" height="38" rx="8" fill="#f1f5f3" stroke="none" /><image href={'/images/technologies/' + brand + '.svg'} x="3" y="3" width="34" height="34" preserveAspectRatio="xMidYMid meet" /></svg>
   const Icon = iconMap[name] ?? (name.includes('SQL') ? Database : name.includes('API') ? Cable : Box)
   return <Icon className={className} aria-hidden="true" />
 }

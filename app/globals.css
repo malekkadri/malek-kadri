@@ -77,3 +77,20 @@ a:focus-visible,button:focus-visible { outline:2px solid var(--accent); outline-
 @media (max-width:767px) { .nav-cta { display:none; }.technology-marquee { margin-top:0; }.hero-copy-secondary { margin-top:10px; }.problems-grid,.expertise-grid,.process-grid { grid-template-columns:1fr; }.problems-grid article,.problems-grid article:nth-child(3n),.problems-grid article:nth-child(even),.process-grid li,.process-grid li:nth-child(3n),.process-grid li:nth-child(even),.expertise-card { border-right:0; }.problems-grid article { min-height:240px;padding-inline:0; }.expertise-card { padding-inline:0; }.project-cta { align-items:flex-start;flex-direction:column; }.why-section,.philosophy { grid-template-columns:1fr;gap:55px; }.career-timeline article { grid-template-columns:38px 1fr; }.career-timeline header,.career-content { padding:26px 10px 26px 20px; }.career-timeline header { border-right:0;border-bottom:1px solid var(--border); }.career-content { grid-column:2; }.career-rail { grid-row:1/3; }.career-rail::after { right:14px; }.career-preview .career-content { padding-top:20px; }.technology-group { grid-template-columns:1fr;gap:28px; }.technology-items { grid-template-columns:repeat(2,1fr); }.page-hero { padding:75px 0 70px; }.page-hero-grid { grid-template-columns:1fr;gap:35px; }.page-hero h1 { font-size:clamp(3.7rem,15vw,6rem); }.about-page-hero { grid-template-columns:1fr;padding:65px 0 85px; }.about-portrait { min-height:570px;grid-row:1; }.about-page-hero h1 { font-size:clamp(4rem,17vw,6.3rem); }.education-timeline { margin-left:0; }.certification-grid { grid-template-columns:1fr; }.certification-grid article,.certification-grid article:last-child { min-height:200px;padding-inline:0;border-right:0; }.certification-grid svg { margin-bottom:35px; }.language-panel { grid-template-columns:1fr; }.contact-layout { grid-template-columns:1fr;gap:80px;padding-block:75px; }.field-row { grid-template-columns:1fr;gap:0; }.form-submit { align-items:flex-start;flex-direction:column; }.footer { padding-top:75px; }.footer-cta { align-items:flex-start;flex-direction:column;gap:24px; }.footer-grid { grid-template-columns:1fr 1fr;gap:45px 25px; }.footer-grid>div:first-child { grid-column:1/-1; }.footer-location { min-width:0; } }
 @media (max-width:430px) { .hero-actions { flex-direction:column; }.technology-items { grid-template-columns:1fr; }.technology-item { min-height:58px; }.expertise-card ul { columns:1; }.about-portrait { min-height:500px; }.contact-cards>* { grid-template-columns:25px 1fr; }.contact-cards strong { grid-column:2; }.footer-grid { grid-template-columns:1fr; }.footer-grid>div:first-child { grid-column:auto; } }
 @media (prefers-reduced-motion:reduce) { .marquee-track { animation:none;transform:none; } }
+
+/* Brand icons: comfortable size with non-shrinking layout. */
+.technology-item svg { width:34px;height:34px;flex:0 0 34px; }
+.technology-item { min-height:72px;gap:10px; }
+.technology-item > span { min-width:0;overflow-wrap:anywhere; }
+.marquee-track svg { width:29px;height:29px;flex:0 0 29px; }
+.marquee-track>span { font-size:11px;gap:12px; }
+.career-technologies svg { width:23px;height:23px;flex:none; }
+.contact-cards svg { width:26px;height:26px;flex:none; }
+.social-brand-links { display:flex;align-items:center;flex-wrap:wrap;gap:12px; }
+.social-brand-links a { display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;transition:border-color .2s,color .2s,transform .2s; }
+.social-brand-links svg { width:26px;height:26px;flex:none; }
+.social-brand-links a:hover { border-color:var(--accent);color:var(--accent);transform:translateY(-2px); }
+.social-brand-links a:focus-visible { outline:2px solid var(--accent);outline-offset:3px; }
+.footer-social { flex-direction:column;align-items:flex-start;gap:8px; }
+@media (max-width:767px) { .technology-item svg { width:30px;height:30px;flex-basis:30px; } .social-brand-links a { padding:7px 9px; } }
+@media (prefers-reduced-motion:reduce) { .social-brand-links a { transition:none; } .social-brand-links a:hover { transform:none; } }

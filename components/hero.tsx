@@ -5,11 +5,10 @@ import type { CSSProperties, PointerEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
-import { site } from '@/lib/site'
+import { SocialLinks } from './social-links'
 
 const portrait = '/images/profile-image-cv-v2.png'
 const robotPortrait = '/images/profile-robot.webp'
-const github = 'https://github.com/malekkadri'
 
 export function Hero() {
   const [robot, setRobot] = useState(50)
@@ -68,7 +67,7 @@ export function Hero() {
           <Link className="button button-primary" href="/contact">Discuss your project <ArrowUpRight aria-hidden="true" /></Link>
           <Link className="button button-ghost" href="/about">More about me <ArrowUpRight aria-hidden="true" /></Link>
         </div>
-        <div className="split-home-social"><a href={github} target="_blank" rel="noreferrer">GitHub ↗</a><a href={site.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a></div>
+        <SocialLinks className="split-home-social" />
       </div>
       <style>{`
         .split-home { position:relative; padding:clamp(32px,5vh,64px) 0 38px; min-height:calc(100svh - 78px); display:flex; flex-direction:column; justify-content:center; }

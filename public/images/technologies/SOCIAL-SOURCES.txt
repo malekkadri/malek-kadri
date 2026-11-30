@@ -1,0 +1,2 @@
+LinkedIn: Devicon (MIT), see LICENSE.txt in this directory.
+Gmail: Simple Icons, https://github.com/simple-icons/simple-icons (CC0 project artwork; brand rights remain with the respective owners).
