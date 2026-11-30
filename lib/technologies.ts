@@ -1,15 +1,84 @@
 export type TechnologyGroup = { name: string; description: string; technologies: string[] }
 
 export const technologyGroups: TechnologyGroup[] = [
-  { name: 'Languages', description: 'Core languages used across application layers.', technologies: ['Java', 'PHP', 'Python', 'C', 'C#', 'JavaScript', 'TypeScript'] },
-  { name: 'Frontend', description: 'Interfaces, commerce surfaces, and administration tools.', technologies: ['Angular', 'React', 'Vue.js', 'Next.js', 'Magento', 'WordPress', 'Material UI', 'HTML', 'CSS'] },
-  { name: 'Backend', description: 'Business logic, APIs, services, and enterprise workflows.', technologies: ['Symfony', 'Laravel', 'Spring Boot', 'NestJS', 'Express', 'Node.js', '.NET', 'OutSystems'] },
-  { name: 'Mobile', description: 'Cross-platform mobile and offline-first experiences.', technologies: ['Expo Go', 'Flutter'] },
-  { name: 'Data', description: 'Transactional data, documents, caches, messaging, and queries.', technologies: ['MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'RabbitMQ', 'GraphQL'] },
-  { name: 'API & Integrations', description: 'Contracts and synchronization between systems.', technologies: ['REST APIs', 'Webhooks', 'Twilio', 'Real-time synchronization'] },
-  { name: 'Quality / AI', description: 'Testing, static analysis, and AI behavior evaluation.', technologies: ['PHPUnit', 'Vitest', 'Promptfoo', 'PHPStan', 'Ollama'] },
-  { name: 'DevOps', description: 'Delivery automation and production infrastructure.', technologies: ['Docker', 'Kubernetes', 'Jenkins', 'CI/CD', 'NGINX', 'SSL'] },
-  { name: 'Tools', description: 'Collaboration, source control, and technical design.', technologies: ['GitHub', 'GitLab', 'Bitbucket', 'Jira', 'ClickUp', 'UML', 'Agile'] },
+  {
+    "name": "Backend & frameworks",
+    "description": "Business logic, services and API development.",
+    "technologies": [
+      "PHP",
+      "Symfony",
+      "Laravel",
+      "Java",
+      "Spring Boot",
+      "Node.js",
+      "NestJS",
+      "REST APIs"
+    ]
+  },
+  {
+    "name": "Architecture & integration",
+    "description": "Secure, consistent and asynchronous application workflows.",
+    "technologies": [
+      "Webhooks",
+      "API contracts",
+      "Authentication / authorization",
+      "Background jobs",
+      "Queues",
+      "Caching",
+      "Data synchronization",
+      "PostgreSQL RLS",
+      "Transactional outbox"
+    ]
+  },
+  {
+    "name": "Databases & messaging",
+    "description": "Transactional data, search, caching and message processing.",
+    "technologies": [
+      "MySQL",
+      "PostgreSQL",
+      "SQL Server",
+      "MongoDB",
+      "Supabase",
+      "Redis",
+      "RabbitMQ",
+      "Typesense"
+    ]
+  },
+  {
+    "name": "Testing & DevOps",
+    "description": "Quality gates, automation and production reliability.",
+    "technologies": [
+      "PHPUnit",
+      "PHPStan",
+      "Jenkins",
+      "Make",
+      "CI/CD",
+      "Docker",
+      "Kubernetes",
+      "Git",
+      "NGINX",
+      "Vitest",
+      "Pint",
+      "Playwright"
+    ]
+  },
+  {
+    "name": "Frontend & platforms",
+    "description": "Interfaces and platforms used in business applications.",
+    "technologies": [
+      "TypeScript",
+      "JavaScript",
+      "Next.js",
+      "React",
+      "Angular",
+      "Vue 3",
+      "Inertia",
+      "Flutter",
+      "Magento 2",
+      "WordPress",
+      "WooCommerce"
+    ]
+  }
 ]
 
-export const marqueeTechnologies = ['React', 'Next.js', 'Symfony', 'Laravel', 'Java', 'Spring Boot', 'Magento', 'Docker', 'Kubernetes', 'PostgreSQL', 'Jenkins']
+export const marqueeTechnologies = ['PHP', 'Symfony', 'Laravel', 'PostgreSQL', 'Redis', 'RabbitMQ', 'Spring Boot', 'Docker', 'Kubernetes', 'PHPUnit', 'PHPStan', 'Jenkins']
