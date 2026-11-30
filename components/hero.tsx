@@ -53,7 +53,7 @@ export function Hero() {
         <a href="/#open-source" className="split-home-role split-home-contributor">
           <span className="split-home-index">02 / CONTRIBUTE</span>
           <h2><span>&lt;</span>coder<span>&gt;</span></h2>
-          <p>Symfony Top 100 all-time code contributor (#82, Nov. 2026), with merged contributions to Symfony, Laravel and PHP.</p>
+          <p>Passionate about clean code, open-source software and building reliable, maintainable solutions.</p>
           <span className="split-home-link">Open-source work <ArrowUpRight aria-hidden="true" /></span>
         </a>
       </div>
