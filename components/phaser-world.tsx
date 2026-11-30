@@ -108,7 +108,7 @@ export function PhaserWorld({position,moving,facing,room,onReady,onFrame,lowPowe
         const game=new Phaser.Game({
           type:Phaser.AUTO,parent:element,width:Math.max(1,element.clientWidth),height:Math.max(1,element.clientHeight),
           transparent:true,banner:false,scene:DistrictScene,
-          physics:{default:'arcade',arcade:{gravity:{x:0,y:0},fixedStep:true,fps:60,customUpdate:true,debug:false}},
+          physics:{default:'arcade',arcade:{gravity:{x:0,y:0},fixedStep:true,fps:60,customUpdate:true,useTree:false,debug:false}},
           scale:{mode:Phaser.Scale.NONE},audio:{noAudio:true},
           input:{keyboard:false,mouse:false,touch:false,gamepad:false},
           render:{antialias:true,roundPixels:false},
@@ -122,7 +122,7 @@ export function PhaserWorld({position,moving,facing,room,onReady,onFrame,lowPowe
         }
         const observer=new ResizeObserver(resize)
         observer.observe(element);element.addEventListener('mk-quality',resize)
-        const failed=()=>{operational=false;if(!cancelled){setReady(false);onReady(false)}}
+        const failed=(event:Event)=>{event.preventDefault();operational=false;if(!cancelled){setReady(false);onReady(false)}}
         game.canvas?.addEventListener('webglcontextlost',failed)
         cleanup=()=>{operational=false;observer.disconnect();element.removeEventListener('mk-quality',resize);game.canvas?.removeEventListener('webglcontextlost',failed);game.destroy(true)}
         if(cancelled)cleanup()

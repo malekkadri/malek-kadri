@@ -244,10 +244,15 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const [moving, setMoving] = useState(false)
   const [phaserReady,setPhaserReady]=useState(false)
   const phaserActive=useRef(false)
+  const rendererHeartbeat=useRef(0)
+  const joystickPointer=useRef<number|null>(null)
   const simulation=useRef<SimulationFrame|null>(null)
   const worldRatio=useRef(1.73)
-  const handleRendererReady=useCallback((ready:boolean)=>{phaserActive.current=ready;setPhaserReady(ready)},[])
-  const onSimulationFrame=useCallback<SimulationFrame>((now,integrate)=>simulation.current?.(now,integrate)??positionRef.current,[])
+  const handleRendererReady=useCallback((ready:boolean)=>{phaserActive.current=ready;rendererHeartbeat.current=performance.now();setPhaserReady(ready)},[])
+  const onSimulationFrame=useCallback<SimulationFrame>((now,integrate)=>{
+    rendererHeartbeat.current=now
+    return phaserActive.current?(simulation.current?.(now,integrate)??positionRef.current):positionRef.current
+  },[])
   useEffect(()=>{const el=worldRef.current;if(!el)return;const measure=()=>{if(el.clientHeight)worldRatio.current=el.clientWidth/el.clientHeight};measure();const observer=new ResizeObserver(measure);observer.observe(el);return()=>observer.disconnect()},[])
   const [introOpen,setIntroOpen]=useState(false)
   const introRef=useRef(false)
@@ -275,7 +280,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   }, [])
 
   const stopMotion=useCallback(()=>{
-    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
+    held.current.clear();target.current=null;route.current=[];joystickPointer.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0})
     sprint.current=false;setSprinting(false);setMoving(false)
   },[])
   const startIntro=useCallback(()=>{
@@ -324,7 +329,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
     if(activeRef.current||transitionRef.current||introRef.current)return
     if(kind==='vault'&&(roomRef.current||distance(positionRef.current,vaultPosition)>12)){setMessage('Approach the secret vault in the northeast of the city.');return}
     if(kind==='vault'&&foundRef.current.length!==shards.length){setMessage('The vault is locked. Recover all six data keys first.');return}
-    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
+    held.current.clear();target.current=null;route.current=[];joystickPointer.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0})
     sprint.current=false;setSprinting(false);setMoving(false)
     opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
     activeRef.current=zones[0];setActive(zones[0]);setSpecial(kind);setNPC(null);setStation(null)
@@ -353,7 +358,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const inspect=useCallback((item:Station)=>{
     const current=roomRef.current
     if(!current||activeRef.current||transitionRef.current||introRef.current)return
-    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
+    held.current.clear();target.current=null;route.current=[];joystickPointer.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0})
     sprint.current=false;setSprinting(false);setMoving(false);opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
     activeRef.current=current;setActive(current);setStation(item)
     setCollected(previous=>previous.includes(item.id)?previous:[...previous,item.id])
@@ -364,7 +369,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
     if(activeRef.current||transitionRef.current||introRef.current)return
     const zone=zones.find(z=>z.id===person.zone)
     if(!zone)return
-    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
+    held.current.clear();target.current=null;route.current=[];joystickPointer.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0})
     sprint.current=false;setSprinting(false);setMoving(false)
     opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
     activeRef.current=zone;setActive(zone);setNPC(person);setStation(null);play('talk')
@@ -419,9 +424,9 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
     const keys: Record<string, string> = { arrowup:'up', w:'up', z:'up', arrowdown:'down', s:'down', arrowleft:'left', a:'left', q:'left', arrowright:'right', d:'right' }
     function down(event: globalThis.KeyboardEvent) {
       if (activeRef.current || transitionRef.current || introRef.current || event.ctrlKey || event.metaKey || event.altKey) return
-      if(event.key==='Shift'){sprint.current=true;setSprinting(true);return}
       const el = event.target
       if (el instanceof HTMLElement && (el.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(el.tagName))) return
+      if(event.key==='Shift'){sprint.current=true;setSprinting(true);return}
       const k = event.key.toLowerCase()
       if(k==='i'){event.preventDefault();if(!event.repeat)openSpecial('inventory');return}
       if (keys[k]) {
@@ -438,7 +443,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
       const k = event.key.toLowerCase()
       if (keys[k]) held.current.delete('key:' + k + ':' + keys[k])
     }
-    function clear() { sprint.current=false;setSprinting(false);held.current.clear(); target.current=null;route.current=[]; analog.current={x:0,y:0};setJoystick({x:0,y:0});setMoving(false) }
+    function clear() { rendererHeartbeat.current=performance.now();sprint.current=false;setSprinting(false);held.current.clear(); target.current=null;route.current=[];joystickPointer.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0});setMoving(false) }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', clear)
@@ -491,6 +496,9 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
     }
     simulation.current=tick
     function fallback(now:number){
+      if(phaserActive.current&&!document.hidden&&now-rendererHeartbeat.current>750){
+        phaserActive.current=false;setPhaserReady(false);setMessage('Classic renderer active — gameplay preserved.')
+      }
       if(!phaserActive.current)tick(now)
       frame=requestAnimationFrame(fallback)
     }
@@ -548,17 +556,17 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   }
 
   function joystickMove(event:PointerEvent<HTMLDivElement>){
-    if(transitionRef.current||introRef.current||activeRef.current||!event.currentTarget.hasPointerCapture(event.pointerId))return
+    if(transitionRef.current||introRef.current||activeRef.current||joystickPointer.current!==event.pointerId||!event.currentTarget.hasPointerCapture(event.pointerId))return
     const r=event.currentTarget.getBoundingClientRect(),dx=(event.clientX-r.left-r.width/2)/(r.width*.34),dy=(event.clientY-r.top-r.height/2)/(r.height*.34)
     const length=Math.max(1,Math.hypot(dx,dy));const next={x:dx/length,y:dy/length}
     analog.current=Math.hypot(next.x,next.y)<.15?{x:0,y:0}:next
     setJoystick(next)
   }
   function joystickStart(event:PointerEvent<HTMLDivElement>){
-    if(!event.isPrimary||event.button!==0||transitionRef.current||introRef.current||activeRef.current)return
-    event.preventDefault();target.current=null;route.current=[];event.currentTarget.setPointerCapture(event.pointerId);joystickMove(event)
+    if(event.button!==0||joystickPointer.current!==null||transitionRef.current||introRef.current||activeRef.current)return
+    event.preventDefault();target.current=null;route.current=[];joystickPointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);joystickMove(event)
   }
-  function joystickEnd(){analog.current={x:0,y:0};setJoystick({x:0,y:0})}
+  function joystickEnd(event:PointerEvent<HTMLDivElement>){if(joystickPointer.current!==event.pointerId)return;joystickPointer.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0})}
 
   return <main className={'game-mode' + (immersive ? ' game-immersive' : '') + (expanded ? ' game-expanded' : '') + (lowPower?' game-eco':'')} ref={gameRef} id="top">
     <header className="game-top"><Link href="/" className="game-brand">MK<span>/</span>26 <small>GAME MODE</small></Link><div className="game-top-actions"><Link href="/game/recruiter" className="game-fullscreen game-recruiter-link" aria-label="Recruiter speedrun"><ArrowUpRight size={17}/><span>RECRUITER SPEEDRUN</span></Link><button type="button" className="game-fullscreen game-replay-intro" onClick={startIntro} aria-label="Replay game introduction"><Gamepad2 size={17}/><span>INTRO</span></button><button type="button" className="game-fullscreen" onClick={toggleFullscreen} aria-pressed={immersive} aria-label={immersive ? 'Exit fullscreen' : 'Enter fullscreen'}>{immersive ? <Minimize size={19}/> : <Maximize size={19}/>}<span>{immersive ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}</span></button><Link href="/" className="game-exit"><ArrowLeft size={20}/> NORMAL MODE</Link></div></header>
@@ -573,7 +581,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
             {room ? <><RoomArt key={room.id} name={roomArt[room.id]} alt="" className="game-interior-background"/><div className="game-room-shade" aria-hidden="true"/><div className="game-room-title" aria-hidden="true">{roomNames[room.id]}</div>{roomStations[room.id].map(item=><button type="button" key={item.id} className={'game-station'+(collected.includes(item.id)?' is-discovered':'')+(nearStation?.id===item.id?' is-near':'')} style={{left:stationMarker(room,item).x+'%',top:stationMarker(room,item).y+'%'}} title={item.title} aria-label={item.title} onClick={()=>inspect(item)}><Picture src={item.logo}/><strong>{item.title}</strong>{collected.includes(item.id)&&<Check size={14}/>}</button>)}<button className="game-exit-door" style={{left:roomSpawns[room.id].x+'%'}} onClick={exitRoom}><ArrowLeft size={15}/> CITY EXIT</button></> : <><div className="game-spawn" style={{left:spawn.x+'%',top:spawn.y+'%'}} aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} data-zone={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}</>}
             {visibleShards.map(item=><button type="button" key={item.id} className="game-shard" style={{left:item.x+'%',top:item.y+'%',color:item.color}} onClick={()=>{if(distance(positionRef.current,item)<=8)collect(item);else{route.current=findPath(positionRef.current,item,obstaclesFor(roomRef.current),floorFor(roomRef.current));target.current=route.current.shift()??null;if(!target.current)setMessage('Approach the data key from another direction.')}}} aria-label={'Recover '+item.name}><img src="/images/game/data-shard.svg" alt="" draggable={false}/><span>DATA KEY</span></button>)}
             {!room&&<button type="button" className={'game-secret-vault'+(vaultReady?' is-ready':'')} style={{left:vaultPosition.x+'%',top:vaultPosition.y+'%'}} onClick={()=>{if(distance(positionRef.current,vaultPosition)<=12)openSpecial('vault');else{route.current=findPath(positionRef.current,vaultPosition,obstaclesFor(null));target.current=route.current.shift()??null;setMessage(vaultReady?'Approach the vault and press E.':'Secret vault — six data keys required.')}}} aria-label="Secret vault"><img src="/images/game/secret-vault.svg" alt=""/><strong>{vaultUnlocked?'VAULT OPEN':vaultReady?'VAULT READY':'LOCKED VAULT'}</strong></button>}
-            <Atmosphere indoors={!!room} weather={weather}/>
+            <Atmosphere indoors={!!room} weather={weather&&!lowPower}/>
             {npcs.filter(n=>n.room===(room?.id??null)).map(person=><button type="button" key={person.id} className={'game-npc'+(nearNPC?.id===person.id?' is-near':'')} style={{left:person.x+'%',top:person.y+'%',color:person.color}} onClick={()=>talk(person)} aria-label={'Talk to '+person.name}><span className="game-npc-marker">…</span><img src="/images/game/npc.svg" alt="" draggable={false}/><strong>{person.name}</strong></button>)}
             <div className={'game-player' + (moving ? ' is-walking' : '')} style={{left:position.x+'%',top:position.y+'%'}} aria-hidden="true"><div className="game-player-sprite" style={{transform: 'scaleX(' + facing + ')'}}><Picture src="/images/game/robot.svg" /></div><span>YOU</span></div>
             </div>
@@ -581,7 +589,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
             {npc&&<NPCDialogue key={npc.id} npc={npc} onClose={close}/>}
             <div className="game-minimap" aria-hidden="true"><span>{room?'ROOM':'CITY'}</span>{mapPoints.map(p=><i key={p.id} style={{left:p.x+'%',top:p.y+'%'}}/>)}<em style={{left:cameraX/zoom+'%',top:cameraY/zoom+'%',width:100/zoom+'%',height:100/zoom+'%'}}/><b style={{left:position.x+'%',top:position.y+'%'}}/></div>
           </div>
-          <div className="game-controls"><div className="game-joystick" aria-label="Touch joystick" onPointerDown={joystickStart} onPointerMove={joystickMove} onPointerUp={joystickEnd} onPointerCancel={joystickEnd} onLostPointerCapture={joystickEnd}><span style={{transform:'translate('+joystick.x*25+'px,'+joystick.y*25+'px)'}}/></div><div className="game-dpad" aria-label="Movement controls">{([{dir:'up',Icon:ArrowUp},{dir:'left',Icon:ArrowLeft},{dir:'down',Icon:ArrowDown},{dir:'right',Icon:ArrowRight}] as const).map(({dir,Icon})=><button type="button" key={dir} className={'game-pad-'+dir} onPointerDown={event=>padDown(event,dir)} onPointerUp={event=>padUp(event,dir)} onPointerCancel={event=>padUp(event,dir)} onLostPointerCapture={event=>padUp(event,dir)} onClick={event=>{if(event.detail===0)step(dir)}} aria-label={'Move '+dir}><Icon/></button>)}</div><button className="game-interact" onClick={interact}>{room?'E / INTERACT':'E / ENTER ZONE'}</button><button type="button" className={'game-interact game-sprint'+(sprinting?' is-active':'')} aria-pressed={sprinting} onPointerDown={event=>{event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);sprint.current=true;setSprinting(true)}} onPointerUp={()=>{sprint.current=false;setSprinting(false)}} onPointerCancel={()=>{sprint.current=false;setSprinting(false)}} onLostPointerCapture={()=>{sprint.current=false;setSprinting(false)}} onClick={event=>{if(event.detail===0){sprint.current=!sprint.current;setSprinting(sprint.current)}}}>SHIFT / SPRINT</button><p>WASD / ZQSD · E interact · I inventory · Shift sprint</p></div>
+          <div className="game-controls"><div className="game-joystick" aria-label="Touch joystick" onPointerDown={joystickStart} onPointerMove={joystickMove} onPointerUp={joystickEnd} onPointerCancel={joystickEnd} onLostPointerCapture={joystickEnd}><span style={{transform:'translate('+joystick.x*25+'px,'+joystick.y*25+'px)'}}/></div><div className="game-dpad" aria-label="Movement controls">{([{dir:'up',Icon:ArrowUp},{dir:'left',Icon:ArrowLeft},{dir:'down',Icon:ArrowDown},{dir:'right',Icon:ArrowRight}] as const).map(({dir,Icon})=><button type="button" key={dir} className={'game-pad-'+dir} onPointerDown={event=>padDown(event,dir)} onPointerUp={event=>padUp(event,dir)} onPointerCancel={event=>padUp(event,dir)} onLostPointerCapture={event=>padUp(event,dir)} onClick={event=>{if(event.detail===0)step(dir)}} aria-label={'Move '+dir}><Icon/></button>)}</div><button className="game-interact" onClick={interact}>{room?'E / INTERACT':'E / ENTER ZONE'}</button><button type="button" className={'game-interact game-sprint'+(sprinting?' is-active':'')} aria-pressed={sprinting} onPointerDown={event=>{if(activeRef.current||introRef.current||transitionRef.current||event.button!==0)return;event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);sprint.current=true;setSprinting(true)}} onPointerUp={()=>{sprint.current=false;setSprinting(false)}} onPointerCancel={()=>{sprint.current=false;setSprinting(false)}} onLostPointerCapture={()=>{sprint.current=false;setSprinting(false)}} onClick={event=>{if(event.detail===0){sprint.current=!sprint.current;setSprinting(sprint.current)}}}>SHIFT / SPRINT</button><p>WASD / ZQSD · E interact · I inventory · Shift sprint</p></div>
           <p className="game-message" role="status">{nearNPC?'Talk to '+nearNPC.name+' — press E or tap.':room ? (nearStation?'Nearby: '+nearStation.title+' — press E or tap.':message) : visited.length===6&&collected.length===totalStations?'MISSION COMPLETE — All exhibits discovered!':near?'Nearby: '+near.name+' — press E or tap.':message}</p>
         </section>
         <aside className="game-quests"><p className="game-kicker">MISSION LOG</p><h2>Explore the district.</h2><p>{visited.length} of 6 zones · {collected.length} of {totalStations} exhibits · Level {1+Math.floor(xp/150)}</p><div className="game-secret-status"><small>SECRET MISSION / DATA RECOVERY</small><strong>{keysFound.length} / 6 keys</strong><progress value={keysFound.length} max={6}/><button className="game-room-exit" onClick={()=>openSpecial('inventory')}>Inventory & hints</button></div><div className="game-achievements"><span className={vaultUnlocked?'earned':''}>VAULT ARCHITECT</span><span className={roomStations.profile.every(s=>collected.includes(s.id))?'earned':''}>ACADEMIC ARCHIVE</span><span className={visited.length===6?'earned':''}>CITY EXPLORER</span><span className={collected.length===totalStations?'earned':''}>COMPLETIONIST</span></div>{zones.map(zone => <button key={zone.id} onClick={()=>enter(zone)} className={'game-quest' + (visited.includes(zone.id) ? ' is-discovered' : '')}><span>{visited.includes(zone.id) ? <Check size={15}/> : zone.icon}</span><div><strong>{zone.name}</strong><small>{zone.category}</small></div><ArrowRight size={16}/></button>)}<button className="game-reset" onClick={reset}><RotateCcw size={16}/> Restart mission</button></aside>

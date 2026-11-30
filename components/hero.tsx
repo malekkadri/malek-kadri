@@ -68,6 +68,7 @@ export function Hero() {
         <div className="split-home-actions">
           <Link className="button button-primary" href="/contact">Discuss your project <ArrowUpRight aria-hidden="true" /></Link>
           <Link className="button button-ghost" href="/about">More about me <ArrowUpRight aria-hidden="true" /></Link>
+          <Link className="button button-ghost" href="/game/recruiter">90-sec recruiter tour <ArrowUpRight aria-hidden="true" /></Link>
         </div>
         <SocialLinks className="split-home-social" />
       </div>
