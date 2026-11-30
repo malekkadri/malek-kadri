@@ -1,7 +1,9 @@
-# Game renderer — V11
+# Game engine V13
 
-Phaser 3.90.0 is loaded on the client only, using a dynamic import. It renders the current room artwork, foot-anchored player, shadow and four-frame walking animation. The existing React game state remains the source of truth for movement, room-specific floor polygons, pathfinding, saved progress, dialogs and controls. This is the first stage of migration, not a replacement of the collision engine.
+The Phaser scene owns the simulation clock after successful initialization. A shared 60 Hz fixed-step simulation integrates velocity using a standalone Phaser Arcade body and manually stepped world. The result is then constrained by the existing authored walkable polygons/solid footprints, since rectangular Arcade collision shapes alone do not match the illustrated rooms. Classic rendering and the same deterministic floor solver remain available if Phaser fails. The fallback requestAnimationFrame does not advance the simulation while Phaser is active.
 
-The classic CSS/SVG renderer remains visible until Phaser finishes loading. Missing room images use the existing background. No new API keys or external runtime CDN are required. The existing audio engine stays separate.
+Performance: cached world dimensions, bounded catch-up work, one position update per simulation frame, no layout reads in the movement loop, Eco mode (75% canvas resolution on demand and less decorative motion; coarse-pointer devices default to Eco). Not a measured benchmark. Test with desktop/mobile developer tools.
 
-Validation after deployment: enter each room, check alignment with markers, walk and sprint against wall boundaries, collect a key, open NPC dialogue and the guide, switch overview/follow, rotate a phone, and enter/exit fullscreen. Verify that disabling WebGL or blocking the renderer preserves classic gameplay.
+Recruiter speedrun: /game/recruiter, a separate lightweight five-stop guided tour, no game engine boot, no mandatory timer and no changes to saved RPG progress. Contribution counts identify live/fallback sources. No CV file currently exists in the repository; use Contact.
+
+Run pnpm test:game and pnpm lint. Browser verification still required for Phaser context loss, scene transitions, sprint, walls, joystick, quality resize and fullscreen.

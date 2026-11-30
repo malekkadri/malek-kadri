@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:game": "node --test tests/game-physics.test.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

@@ -1,5 +1,8 @@
 export type WorldPoint = { x: number; y: number }
 export type Obstacle = WorldPoint & { rx: number; ry: number }
+export type MotionIntegrator = (point:WorldPoint,delta:WorldPoint,seconds:number)=>WorldPoint
+export type SimulationFrame = (now:number,integrate?:MotionIntegrator)=>WorldPoint
+export const FIXED_STEP=1/60
 
 export const clampPoint = (p:WorldPoint):WorldPoint => ({x:Math.max(6,Math.min(94,p.x)),y:Math.max(9,Math.min(93,p.y))})
 
@@ -25,6 +28,7 @@ export function blocked(p:WorldPoint,obstacles:Obstacle[],floor?:WorldPoint[][])
 
 // Axis-separated collision response allows the player to slide along obstacles.
 export function slide(p:WorldPoint,delta:WorldPoint,obstacles:Obstacle[],floor?:WorldPoint[][]):WorldPoint {
+  if(!Number.isFinite(delta.x)||!Number.isFinite(delta.y))return p
   // Substep movement so sprinting cannot tunnel through narrow wall boundaries.
   const steps=Math.max(1,Math.ceil(Math.hypot(delta.x,delta.y)/.45))
   let a=p
@@ -45,6 +49,7 @@ function clearLine(a:WorldPoint,b:WorldPoint,obstacles:Obstacle[],floor?:WorldPo
 
 // Breadth-first grid navigation for tap-to-walk; line-of-sight smoothing removes unnecessary turns.
 export function findPath(start:WorldPoint,goal:WorldPoint,obstacles:Obstacle[],floor?:WorldPoint[][]):WorldPoint[] {
+  if(!Number.isFinite(goal.x)||!Number.isFinite(goal.y))return []
   const destination=clampPoint(goal)
   if(blocked(destination,obstacles,floor))return []
   if(clearLine(start,destination,obstacles,floor))return [destination]
@@ -80,4 +85,11 @@ export function findPath(start:WorldPoint,goal:WorldPoint,obstacles:Obstacle[],f
     result.push(raw[far]);anchor=raw[far];index=far+1
   }
   return result
+}
+
+/** A bounded clock: never simulate an unbounded backlog after a hidden tab or lag spike. */
+export function fixedSteps(accumulator:number,elapsed:number){
+  const total=Math.min(FIXED_STEP*4,Math.max(0,accumulator)+Math.max(0,Math.min(elapsed,.1)))
+  const count=Math.min(4,Math.floor((total+1e-9)/FIXED_STEP))
+  return {count,remainder:Math.max(0,total-count*FIXED_STEP)}
 }
