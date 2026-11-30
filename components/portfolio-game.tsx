@@ -18,6 +18,7 @@ import { roomFloors,roomSpawns,roomAnchors,roomNpcPositions,roomShardPositions }
 import { useGameAudio } from './use-game-audio'
 import { GameGuide } from './game-guide'
 import { PhaserWorld } from './phaser-world'
+import { GameIntro } from './game-intro'
 
 const zones = [
   { id: 'profile', name: 'Education Academy', category: 'About & education', x: 18, y: 22, icon: '01', href: '/about' },
@@ -228,7 +229,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   useEffect(() => {
     if (!expanded) return
     const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape' && !panelRef.current?.open) setExpanded(false)
+      if (event.key === 'Escape' && !panelRef.current?.open && !introRef.current && !activeRef.current) setExpanded(false)
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
@@ -239,6 +240,11 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const target = useRef<Position | null>(null)
   const [moving, setMoving] = useState(false)
   const [phaserReady,setPhaserReady]=useState(false)
+  const [introOpen,setIntroOpen]=useState(false)
+  const introRef=useRef(false)
+  const [transition,setTransition]=useState<{title:string;image:string;phase:'in'|'out'}|null>(null)
+  const transitionRef=useRef(false)
+  const transitionTimers=useRef<number[]>([])
   const [facing, setFacing] = useState(1)
   const activeRef = useRef<Zone | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -259,18 +265,54 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
     setPosition(next)
   }, [])
 
+  const stopMotion=useCallback(()=>{
+    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
+    sprint.current=false;setSprinting(false);setMoving(false)
+  },[])
+  const startIntro=useCallback(()=>{
+    if(activeRef.current||transitionRef.current||introRef.current)return
+    introRef.current=true;stopMotion();setIntroOpen(true)
+  },[stopMotion])
+  const finishIntro=useCallback(()=>{
+    introRef.current=false;setIntroOpen(false)
+    try{sessionStorage.setItem('mk-cinematic-v12','seen')}catch{}
+    requestAnimationFrame(()=>arenaRef.current?.focus({preventScroll:true}))
+  },[])
+  useEffect(()=>{
+    let seen=false
+    try{seen=sessionStorage.getItem('mk-cinematic-v12')==='seen'}catch{}
+    if(!seen)startIntro()
+  },[startIntro])
+  useEffect(()=>()=>{transitionTimers.current.forEach(timer=>window.clearTimeout(timer));transitionTimers.current=[];transitionRef.current=false},[])
+  const changeScene=useCallback((title:string,image:string,commit:()=>void)=>{
+    if(transitionRef.current||introRef.current||activeRef.current)return
+    stopMotion()
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){commit();requestAnimationFrame(()=>arenaRef.current?.focus({preventScroll:true}));return}
+    transitionRef.current=true
+    setTransition({title,image,phase:'in'})
+    const mid=window.setTimeout(()=>{
+      commit()
+      setTransition({title,image,phase:'out'})
+    },260)
+    const end=window.setTimeout(()=>{
+      transitionRef.current=false;transitionTimers.current=[];setTransition(null)
+      requestAnimationFrame(()=>arenaRef.current?.focus({preventScroll:true}))
+    },800)
+    transitionTimers.current=[mid,end]
+  },[stopMotion])
+
   const collect=useCallback((item:Shard)=>{
-    if(!loaded||activeRef.current||item.room!==(roomRef.current?.id??null)||distance(positionRef.current,item)>8||foundRef.current.includes(item.id))return
+    if(!loaded||activeRef.current||transitionRef.current||introRef.current||item.room!==(roomRef.current?.id??null)||distance(positionRef.current,item)>8||foundRef.current.includes(item.id))return
     const next=[...foundRef.current,item.id];foundRef.current=next;setKeysFound(next);play('collect')
     setMessage(item.name+' recovered! +50 XP'+(next.length===shards.length?' — the secret vault is now accessible in the northeast of the city.':''))
   },[loaded,play])
   useEffect(()=>{
-    if(!loaded||active)return
+    if(!loaded||active||introOpen||transition)return
     for(const item of shards)if(item.room===(room?.id??null)&&distance(position,item)<=5)collect(item)
-  },[position,room,active,loaded,collect])
+  },[position,room,active,loaded,collect,introOpen,transition])
 
   const openSpecial=useCallback((kind:'inventory'|'vault'|'guide')=>{
-    if(activeRef.current)return
+    if(activeRef.current||transitionRef.current||introRef.current)return
     if(kind==='vault'&&(roomRef.current||distance(positionRef.current,vaultPosition)>12)){setMessage('Approach the secret vault in the northeast of the city.');return}
     if(kind==='vault'&&foundRef.current.length!==shards.length){setMessage('The vault is locked. Recover all six data keys first.');return}
     held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
@@ -281,27 +323,27 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   },[play])
 
   const enter = useCallback((zone: Zone) => {
-    if (activeRef.current) return
-    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
-    sprint.current=false;setSprinting(false);setMoving(false); roomRef.current=zone;setRoom(zone)
-    updatePosition(roomSpawns[zone.id])
-    setVisited(previous => previous.includes(zone.id) ? previous : [...previous, zone.id])
-    setMessage(roomDescriptions[zone.id]);play('enter')
-    requestAnimationFrame(()=>arenaRef.current?.focus({preventScroll:true}))
-  }, [updatePosition,play])
+    if (activeRef.current||transitionRef.current||introRef.current) return
+    changeScene(zone.name,'/images/game/'+roomArt[zone.id]+'.webp',()=>{
+      roomRef.current=zone;setRoom(zone)
+      updatePosition(roomSpawns[zone.id])
+      setVisited(previous => previous.includes(zone.id) ? previous : [...previous, zone.id])
+      setMessage(roomDescriptions[zone.id]);play('enter')
+    })
+  }, [updatePosition,play,changeScene])
 
   const exitRoom=useCallback(()=>{
     const last=roomRef.current
-    if(!last||activeRef.current)return
-    held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
-    roomRef.current=null;setRoom(null);updatePosition({x:last.x,y:last.y});setMoving(false)
-    setMessage('Returned to Night City.');play('enter')
-    requestAnimationFrame(()=>arenaRef.current?.focus({preventScroll:true}))
-  },[updatePosition,play])
+    if(!last||activeRef.current||transitionRef.current||introRef.current)return
+    changeScene('Night City','/images/game/arena-v3.svg',()=>{
+      roomRef.current=null;setRoom(null);updatePosition({x:last.x,y:last.y})
+      setMessage('Returned to Night City.');play('enter')
+    })
+  },[updatePosition,play,changeScene])
 
   const inspect=useCallback((item:Station)=>{
     const current=roomRef.current
-    if(!current||activeRef.current)return
+    if(!current||activeRef.current||transitionRef.current||introRef.current)return
     held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
     sprint.current=false;setSprinting(false);setMoving(false);opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
     activeRef.current=current;setActive(current);setStation(item)
@@ -310,7 +352,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   },[updatePosition,play])
 
   const talk=useCallback((person:NPC)=>{
-    if(activeRef.current)return
+    if(activeRef.current||transitionRef.current||introRef.current)return
     const zone=zones.find(z=>z.id===person.zone)
     if(!zone)return
     held.current.clear();target.current=null;route.current=[];analog.current={x:0,y:0};setJoystick({x:0,y:0})
@@ -332,7 +374,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   }, [])
 
   const interact = useCallback(() => {
-    if (activeRef.current) return
+    if (activeRef.current||transitionRef.current||introRef.current) return
     const current=roomRef.current
     const itemKey=shards.find(s=>s.room===(current?.id??null)&&!foundRef.current.includes(s.id)&&distance(positionRef.current,s)<=8)
     if(itemKey){collect(itemKey);return}
@@ -367,7 +409,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   useEffect(() => {
     const keys: Record<string, string> = { arrowup:'up', w:'up', z:'up', arrowdown:'down', s:'down', arrowleft:'left', a:'left', q:'left', arrowright:'right', d:'right' }
     function down(event: globalThis.KeyboardEvent) {
-      if (activeRef.current || event.ctrlKey || event.metaKey || event.altKey) return
+      if (activeRef.current || transitionRef.current || introRef.current || event.ctrlKey || event.metaKey || event.altKey) return
       if(event.key==='Shift'){sprint.current=true;setSprinting(true);return}
       const el = event.target
       if (el instanceof HTMLElement && (el.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(el.tagName))) return
@@ -411,7 +453,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
         if (Math.hypot(dx, dy) < .8) { target.current = route.current.shift() ?? null; dx = 0; dy = 0 }
       }
       const length = Math.hypot(dx, dy)
-      const walking = !activeRef.current && length > 0
+      const walking = !activeRef.current && !transitionRef.current && !introRef.current && length > 0
       let actuallyMoved=false
       if (walking && dt) {
         const step = Math.min((roomRef.current ? 40 : 34) * (sprint.current?1.65:1) * dt * (target.current ? 1 : Math.min(1,length)), target.current ? length : Infinity)
@@ -435,7 +477,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   }, [interact, updatePosition,openSpecial])
 
   function padDown(event: PointerEvent<HTMLButtonElement>, direction: string) {
-    if (event.button !== 0 || activeRef.current) return
+    if (event.button !== 0 || activeRef.current || transitionRef.current || introRef.current) return
     event.preventDefault()
     target.current=null;route.current=[]
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -447,7 +489,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   }
 
   function step(direction: string) {
-    if (activeRef.current) return
+    if (activeRef.current||transitionRef.current||introRef.current) return
     target.current=null;route.current=[]
     const p = positionRef.current
     const delta={x:direction==='right'?1:direction==='left'?-1:0,y:direction==='down'?1:direction==='up'?-1:0}
@@ -456,7 +498,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
 
   function walkTo(event: PointerEvent<HTMLDivElement>) {
     if (event.target instanceof Element && event.target.closest('button,.game-rpg-dialogue')) return
-    if (!event.isPrimary || event.button !== 0 || activeRef.current) return
+    if (!event.isPrimary || event.button !== 0 || activeRef.current || transitionRef.current || introRef.current) return
     const rect = worldRef.current?.getBoundingClientRect()
     if(!rect||!rect.width||!rect.height)return
     const destination={x:(event.clientX-rect.left)/rect.width*100,y:(event.clientY-rect.top)/rect.height*100}
@@ -467,6 +509,8 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   }
 
   function reset() {
+    if(activeRef.current||transitionRef.current||introRef.current)return
+    stopMotion()
     held.current.clear()
     target.current=null;route.current=[]
     foundRef.current=[];setKeysFound([]);setVaultUnlocked(false);setSpecial(null);setVisited([]); setCollected([]); roomRef.current=null;setRoom(null);updatePosition(spawn); setActive(null); setMoving(false); setMessage('Mission restarted. Explore all six zones.')
@@ -474,20 +518,20 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   }
 
   function joystickMove(event:PointerEvent<HTMLDivElement>){
-    if(!event.currentTarget.hasPointerCapture(event.pointerId))return
+    if(transitionRef.current||introRef.current||activeRef.current||!event.currentTarget.hasPointerCapture(event.pointerId))return
     const r=event.currentTarget.getBoundingClientRect(),dx=(event.clientX-r.left-r.width/2)/(r.width*.34),dy=(event.clientY-r.top-r.height/2)/(r.height*.34)
     const length=Math.max(1,Math.hypot(dx,dy));const next={x:dx/length,y:dy/length}
     analog.current=Math.hypot(next.x,next.y)<.15?{x:0,y:0}:next
     setJoystick(next)
   }
   function joystickStart(event:PointerEvent<HTMLDivElement>){
-    if(!event.isPrimary||event.button!==0)return
+    if(!event.isPrimary||event.button!==0||transitionRef.current||introRef.current||activeRef.current)return
     event.preventDefault();target.current=null;route.current=[];event.currentTarget.setPointerCapture(event.pointerId);joystickMove(event)
   }
   function joystickEnd(){analog.current={x:0,y:0};setJoystick({x:0,y:0})}
 
   return <main className={'game-mode' + (immersive ? ' game-immersive' : '') + (expanded ? ' game-expanded' : '')} ref={gameRef} id="top">
-    <header className="game-top"><Link href="/" className="game-brand">MK<span>/</span>26 <small>GAME MODE</small></Link><div className="game-top-actions"><button type="button" className="game-fullscreen" onClick={toggleFullscreen} aria-pressed={immersive} aria-label={immersive ? 'Exit fullscreen' : 'Enter fullscreen'}>{immersive ? <Minimize size={19}/> : <Maximize size={19}/>}<span>{immersive ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}</span></button><Link href="/" className="game-exit"><ArrowLeft size={20}/> NORMAL MODE</Link></div></header>
+    <header className="game-top"><Link href="/" className="game-brand">MK<span>/</span>26 <small>GAME MODE</small></Link><div className="game-top-actions"><button type="button" className="game-fullscreen game-replay-intro" onClick={startIntro} aria-label="Replay game introduction"><Gamepad2 size={17}/><span>INTRO</span></button><button type="button" className="game-fullscreen" onClick={toggleFullscreen} aria-pressed={immersive} aria-label={immersive ? 'Exit fullscreen' : 'Enter fullscreen'}>{immersive ? <Minimize size={19}/> : <Maximize size={19}/>}<span>{immersive ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}</span></button><Link href="/" className="game-exit"><ArrowLeft size={20}/> NORMAL MODE</Link></div></header>
     <div className="game-shell">
       <section className="game-title"><div><p className="game-kicker"><Gamepad2 size={18}/> PORTFOLIO QUEST / {phaserReady?'PHASER':'CLASSIC'}</p><h1>Digital <span>District.</span></h1><p>Explore my world. Discover what I build. Unlock all six zones.</p></div><div className="game-score"><Picture src="/images/game/energy.svg" /><div><small>LEVEL {1+Math.floor(xp/150)} / DISCOVERY ENERGY</small><strong>{xp} XP</strong><progress max={600+totalStations*25+shards.length*50+250} value={xp} aria-label="Total mission experience" /></div></div></section>
       <div className="game-layout">
@@ -503,6 +547,7 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
             {npcs.filter(n=>n.room===(room?.id??null)).map(person=><button type="button" key={person.id} className={'game-npc'+(nearNPC?.id===person.id?' is-near':'')} style={{left:person.x+'%',top:person.y+'%',color:person.color}} onClick={()=>talk(person)} aria-label={'Talk to '+person.name}><span className="game-npc-marker">…</span><img src="/images/game/npc.svg" alt="" draggable={false}/><strong>{person.name}</strong></button>)}
             <div className={'game-player' + (moving ? ' is-walking' : '')} style={{left:position.x+'%',top:position.y+'%'}} aria-hidden="true"><div className="game-player-sprite" style={{transform: 'scaleX(' + facing + ')'}}><Picture src="/images/game/robot.svg" /></div><span>YOU</span></div>
             </div>
+            {transition&&<div className={'game-scene-transition phase-'+transition.phase} role="status" aria-label={'Entering '+transition.title}><div className="game-scene-transition-image" style={{backgroundImage:'url('+transition.image+')'}}/><div className="game-scene-transition-grid"/><div className="game-scene-transition-caption"><small>ESTABLISHING CONNECTION</small><strong>{transition.title}</strong><span>ACCESS GRANTED</span></div></div>}
             {npc&&<NPCDialogue key={npc.id} npc={npc} onClose={close}/>}
             <div className="game-minimap" aria-hidden="true"><span>{room?'ROOM':'CITY'}</span>{mapPoints.map(p=><i key={p.id} style={{left:p.x+'%',top:p.y+'%'}}/>)}<em style={{left:cameraX/zoom+'%',top:cameraY/zoom+'%',width:100/zoom+'%',height:100/zoom+'%'}}/><b style={{left:position.x+'%',top:position.y+'%'}}/></div>
           </div>
@@ -514,5 +559,6 @@ export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
       {active && !npc && <dialog className="game-panel game-dialog" ref={panelRef} onCancel={event=>{event.preventDefault();close()}} aria-labelledby="game-zone-title" onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close()}}}><div className="game-panel-heading"><div><p className="game-kicker">{special==='guide'?'KNOWLEDGE TERMINAL':special?'SECRET MISSION':'ZONE '+active.icon+' / EXHIBIT'}</p><h2 id="game-zone-title">{special==='guide'?'MK Guide':special==='inventory'?'Inventory & mission log':special==='vault'?'Secret vault unlocked':station?.title??active.name}</h2><p>{special==='guide'?'Ask about the portfolio':special?'Night City / Data Recovery':active.category}</p></div><button autoFocus className="game-close" onClick={close} aria-label="Close zone"><X size={24}/></button></div><div className="game-dialog-body">{special==='guide'?<GameGuide contributions={contributions}/>:special==='inventory'?<><p>Recover the six data keys hidden across Night City, then unlock the secret vault in the northeast. Each key earns 50 XP.</p><div className="game-inventory">{shards.map(item=><article key={item.id} className={keysFound.includes(item.id)?'is-found':''}><img src="/images/game/data-shard.svg" alt=""/><div><h3>{keysFound.includes(item.id)?item.name:'Unrecovered key'}</h3><p>{keysFound.includes(item.id)?'Recovered · +50 XP':item.hint}</p></div>{keysFound.includes(item.id)&&<Check size={18}/>}</article>)}</div><h3>Audio settings</h3><div className="game-audio-settings"><button className="game-interact" aria-pressed={audioEnabled} onClick={()=>void toggleAudio()}>{audioEnabled?'Mute sound':'Enable sound'}</button><button className="game-interact" aria-pressed={music} onClick={toggleMusic}>{music?'Music on':'Music off'}</button><label>Volume <input type="range" min={0} max={1} step={.05} value={volume} onChange={e=>changeVolume(Number(e.target.value))}/></label></div></>:special==='vault'?<div className="game-vault-reward"><img src="/images/game/secret-vault.svg" alt=""/><p className="game-kicker">ACHIEVEMENT UNLOCKED</p><h3>Vault Architect</h3><p>All six data keys recovered. You have unlocked the secret archive and earned 250 bonus XP.</p><p>Engineering is the art of connecting knowledge, people and systems. Thank you for exploring my world.</p><Link className="game-normal-link" href="/contact">Connect with me <ArrowUpRight size={16}/></Link></div>:<StationContent zone={active} station={station} contributions={contributions}/>}</div><div className="game-panel-footer"><button onClick={close} className="game-interact"><ArrowLeft size={17}/> {room?'Back to room':'Back to city'}</button>{!special&&<Link className="game-normal-link" href={active.href}>View normal page <ArrowUpRight size={17}/></Link>}</div></dialog>}
       <footer className="game-footer"><span>MK/26 · PORTFOLIO QUEST</span><Link href="/" className="game-exit"><ArrowLeft size={18}/> BACK TO NORMAL MODE</Link></footer>
     </div>
+    {introOpen&&<GameIntro onStart={finishIntro}/>}
   </main>
 }
