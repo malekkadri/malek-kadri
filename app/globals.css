@@ -103,3 +103,6 @@ a:focus-visible,button:focus-visible { outline:2px solid var(--accent); outline-
 .career-project-brand { display:flex;align-items:center;gap:10px;margin-top:12px; }
 .career-project-brand .organization-logo { width:98px;height:60px; }
 .career-project-brand>span { margin:0; }
+
+/* Prominent game switch, visible even with the mobile menu closed. */
+.site-nav .nav-actions{justify-self:end;display:flex;align-items:center;gap:10px}.nav-game-mode{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#a8e6cf;color:#091510;border:1px solid #a8e6cf;min-height:45px;padding:10px 16px;white-space:nowrap;font:700 12px var(--font-plex-mono),monospace;text-transform:uppercase;letter-spacing:.035em;border-radius:6px;box-shadow:0 0 17px #a8e6cf30}.nav-game-mode svg{width:21px;height:21px;flex:none}.nav-game-mode:hover{background:#d1f9e7;box-shadow:0 0 23px #a8e6cf55}.site-nav{grid-template-columns:minmax(80px,1fr) auto minmax(0,1.5fr);gap:16px}@media(max-width:1190px){.site-nav .nav-actions .nav-cta{display:none}}@media(max-width:767px){.site-nav{grid-template-columns:1fr auto auto;gap:10px}.nav-game-mode{min-height:42px;padding:9px 12px;font-size:11px}.nav-game-mode svg{width:19px;height:19px}}

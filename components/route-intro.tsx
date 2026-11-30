@@ -75,7 +75,7 @@ function SceneVisual({ scene, loading = false }: { scene: Scene; loading?: boole
 
 export function RouteIntro() {
   const pathname = usePathname()
-  if (!pathname) return null
+  if (!pathname || pathname === '/game') return null
   return <SceneVisual key={pathname} scene={getScene(pathname)} />
 }
 

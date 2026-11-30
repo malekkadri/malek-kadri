@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowUpRight, Gamepad2, Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { navigation } from '@/lib/site'
 
@@ -20,7 +20,7 @@ export function Navbar() {
         <Link href="/" className="brand" aria-label="Malek Kadri home">MK<span>/</span>26</Link>
         <>
           <div className="desktop-nav">{navigation.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}</div>
-          <Link className="nav-cta" href="/contact">Discuss a project <ArrowUpRight aria-hidden="true" /></Link>
+          <div className="nav-actions"><Link className="nav-game-mode" href="/game"><Gamepad2 aria-hidden="true" /> Game Mode</Link><Link className="nav-cta" href="/contact">Discuss a project <ArrowUpRight aria-hidden="true" /></Link></div>
           <button className="menu-button" type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="mobile-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'}>{open ? <X /> : <Menu />}</button>
         </>
       </nav>
