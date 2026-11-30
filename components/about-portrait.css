@@ -1,0 +1,12 @@
+/* Preserve the original .about-portrait geometry, clipping and caption. */
+.about-portrait-interactive { cursor:ew-resize; isolation:isolate; }
+.about-portrait-robot { position:absolute;inset:0;overflow:hidden;clip-path:inset(0 0 0 var(--portrait-split,50%));transition:clip-path .28s cubic-bezier(.2,.8,.2,1);background:#102a28; }
+.about-portrait-robot img { filter:grayscale(1) contrast(1.16) brightness(.91); }
+.about-portrait-tint { position:absolute;inset:0;background:linear-gradient(145deg,#19b979,#064e38);mix-blend-mode:color;opacity:.83;pointer-events:none; }
+.about-portrait-robot::after { content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 4px,rgba(168,230,207,.12) 5px 6px),linear-gradient(transparent 35%,rgba(5,24,19,.75));pointer-events:none; }
+.about-portrait-code { position:absolute;z-index:1;right:clamp(14px,3vw,26px);bottom:52px;margin:0;font:clamp(9px,1vw,13px)/1.65 var(--font-plex-mono),monospace;color:#a8f6cf;text-shadow:0 1px 6px #00140d;pointer-events:none; }
+.about-portrait-divider { position:absolute;z-index:2;left:var(--portrait-split,50%);top:0;bottom:0;width:1px;background:var(--accent);box-shadow:0 0 12px #a8e6cf;transition:left .28s cubic-bezier(.2,.8,.2,1),opacity .18s;pointer-events:none; }
+.about-portrait-interactive>span { z-index:3;pointer-events:none; }
+.about-portrait-interactive:focus-visible { box-shadow:inset 0 0 0 2px var(--accent); }
+@media (hover:none),(pointer:coarse) { .about-portrait-interactive { cursor:pointer; } }
+@media (prefers-reduced-motion:reduce) { .about-portrait-robot,.about-portrait-divider { transition:none; } }
