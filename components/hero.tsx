@@ -33,7 +33,7 @@ export function Hero() {
         <Link href="/work" className="split-home-role split-home-engineer">
           <span className="split-home-index">01 / BUILD</span>
           <h2>engineer<span>.</span></h2>
-          <p>Full-stack software engineer building reliable products, APIs and business systems — from idea to production.</p>
+          <p>Software engineer specializing in backend systems, PHP, Symfony, Laravel, secure APIs and multi-tenant business applications.</p>
           <span className="split-home-link">Explore my work <ArrowUpRight aria-hidden="true" /></span>
         </Link>
 
@@ -50,10 +50,10 @@ export function Hero() {
           </div>
         </div>
 
-        <a href={github} target="_blank" rel="noreferrer" className="split-home-role split-home-contributor">
+        <a href="/#open-source" className="split-home-role split-home-contributor">
           <span className="split-home-index">02 / CONTRIBUTE</span>
           <h2><span>&lt;</span>coder<span>&gt;</span></h2>
-          <p>Open-source contributor passionate about PHP, Symfony and Laravel, clean architecture and better developer experiences.</p>
+          <p>Symfony Top 100 all-time code contributor (#82, Nov. 2026), with merged contributions to Symfony, Laravel and PHP.</p>
           <span className="split-home-link">Open-source work <ArrowUpRight aria-hidden="true" /></span>
         </a>
       </div>
