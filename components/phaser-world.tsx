@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type PhaserTypes from 'phaser'
 import type { WorldPoint } from './game-world-physics'
 
 type View = { position: WorldPoint; moving: boolean; facing: number; room: string | null }
@@ -29,9 +30,9 @@ export function PhaserWorld({position,moving,facing,room,onReady}:Props) {
         if(cancelled||!element)return
         const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
         class DistrictScene extends Phaser.Scene {
-          private backdrop?: Phaser.GameObjects.Image
-          private robot?: Phaser.GameObjects.Sprite
-          private shadow?: Phaser.GameObjects.Ellipse
+          private backdrop?: PhaserTypes.GameObjects.Image
+          private robot?: PhaserTypes.GameObjects.Sprite
+          private shadow?: PhaserTypes.GameObjects.Ellipse
           private sceneRoom:string|null|undefined
           constructor(){super('district')}
           preload(){
