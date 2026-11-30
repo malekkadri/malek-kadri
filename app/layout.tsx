@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import { RouteIntro } from '@/components/route-intro'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
@@ -18,5 +20,5 @@ export const viewport: Viewport = { colorScheme: 'dark', themeColor: '#101315' }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const person = { '@context': 'https://schema.org', '@type': 'Person', name: site.name, jobTitle: 'Software Engineer', address: { '@type': 'PostalAddress', addressLocality: 'Tunis', addressCountry: 'TN' }, sameAs: [site.github, site.linkedin], email: `mailto:${site.email}` }
-  return <html lang="en"><body className="antialiased"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, '\\u003c') }} />{children}{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+  return <html lang="en"><body className="antialiased"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, '\\u003c') }} />{children}<Suspense fallback={null}><RouteIntro /></Suspense>{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
 }
