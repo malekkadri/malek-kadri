@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import type { PointerEvent } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Gamepad2, RotateCcw, Check, X } from 'lucide-react'
+import { ArrowUpRight, ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Gamepad2, RotateCcw, Check, X, Maximize, Minimize } from 'lucide-react'
 import { TechnologyIcon } from './technology-icon'
 import { projects } from '@/lib/projects'
 import { experience } from '@/lib/experience'
@@ -13,16 +13,16 @@ import { site } from '@/lib/site'
 import './portfolio-game.css'
 
 const zones = [
-  { id: 'profile', name: 'Origin Lab', category: 'About & education', x: 17, y: 22, icon: '01', href: '/about' },
-  { id: 'stack', name: 'Tech Forge', category: 'Technology stack', x: 50, y: 13, icon: '02', href: '/stack' },
-  { id: 'work', name: 'Project Vault', category: 'Selected projects', x: 83, y: 22, icon: '03', href: '/work' },
-  { id: 'career', name: 'Career District', category: 'Experience', x: 17, y: 78, icon: '04', href: '/experience' },
-  { id: 'source', name: 'Open Source Hub', category: 'Contributions', x: 50, y: 87, icon: '05', href: '/#open-source' },
-  { id: 'contact', name: 'Signal Tower', category: 'Contact', x: 83, y: 78, icon: '06', href: '/contact' },
+  { id: 'profile', name: 'Origin Lab', category: 'About & education', x: 18, y: 22, icon: '01', href: '/about' },
+  { id: 'stack', name: 'Tech Forge', category: 'Technology stack', x: 49, y: 16, icon: '02', href: '/stack' },
+  { id: 'work', name: 'Project Vault', category: 'Selected projects', x: 83, y: 34, icon: '03', href: '/work' },
+  { id: 'career', name: 'Career District', category: 'Experience', x: 23, y: 76, icon: '04', href: '/experience' },
+  { id: 'source', name: 'Open Source Hub', category: 'Contributions', x: 57, y: 63, icon: '05', href: '/#open-source' },
+  { id: 'contact', name: 'Signal Tower', category: 'Contact', x: 82, y: 85, icon: '06', href: '/contact' },
 ] as const
 type Zone = typeof zones[number]
 type Position = { x: number; y: number }
-const spawn = { x: 50, y: 50 }
+const spawn = { x: 39, y: 46 }
 
 function nearestZone(position: Position) {
   return zones.find(zone => Math.hypot((position.x - zone.x) * 1.73, position.y - zone.y) <= 15)
@@ -48,6 +48,39 @@ export function PortfolioGame() {
   const [active, setActive] = useState<Zone | null>(null)
   const [message, setMessage] = useState('Explore all six zones to unlock the mission.')
   const arenaRef = useRef<HTMLDivElement>(null)
+  const gameRef = useRef<HTMLElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const immersive = fullscreen || expanded
+
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement === gameRef.current)
+    document.addEventListener('fullscreenchange', sync)
+    sync()
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  const toggleFullscreen = useCallback(async () => {
+    if (document.fullscreenElement === gameRef.current && document.exitFullscreen) {
+      await document.exitFullscreen().catch(() => undefined)
+      return
+    }
+    if (expanded) { setExpanded(false); return }
+    const root = gameRef.current
+    if (root?.requestFullscreen && document.fullscreenEnabled) {
+      try { await root.requestFullscreen(); return } catch { /* Mobile browser fallback. */ }
+    }
+    setExpanded(true)
+  }, [expanded])
+
+  useEffect(() => {
+    if (!expanded) return
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' && !panelRef.current?.open) setExpanded(false)
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [expanded])
   const panelRef = useRef<HTMLDialogElement>(null)
   const held = useRef(new Set<string>())
   const positionRef = useRef<Position>(spawn)
@@ -205,15 +238,15 @@ export function PortfolioGame() {
     arenaRef.current?.focus({ preventScroll: true })
   }
 
-  return <main className="game-mode" id="top">
-    <header className="game-top"><Link href="/" className="game-brand">MK<span>/</span>26 <small>GAME MODE</small></Link><Link href="/" className="game-exit"><ArrowLeft size={20}/> NORMAL MODE</Link></header>
+  return <main className={'game-mode' + (immersive ? ' game-immersive' : '') + (expanded ? ' game-expanded' : '')} ref={gameRef} id="top">
+    <header className="game-top"><Link href="/" className="game-brand">MK<span>/</span>26 <small>GAME MODE</small></Link><div className="game-top-actions"><button type="button" className="game-fullscreen" onClick={toggleFullscreen} aria-pressed={immersive} aria-label={immersive ? 'Exit fullscreen' : 'Enter fullscreen'}>{immersive ? <Minimize size={19}/> : <Maximize size={19}/>}<span>{immersive ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}</span></button><Link href="/" className="game-exit"><ArrowLeft size={20}/> NORMAL MODE</Link></div></header>
     <div className="game-shell">
       <section className="game-title"><div><p className="game-kicker"><Gamepad2 size={18}/> PORTFOLIO QUEST / 01</p><h1>Digital <span>District.</span></h1><p>Explore my world. Discover what I build. Unlock all six zones.</p></div><div className="game-score"><Picture src="/images/game/energy.svg" /><div><small>DISCOVERY ENERGY</small><strong>{visited.length * 100} / 600 XP</strong><progress max={6} value={visited.length} aria-label="Zones discovered" /></div></div></section>
       <div className="game-layout">
         <section className="game-world" aria-label="Portfolio game">
           <div className="game-map-heading"><span><i/> LIVE MAP</span><span>SECTOR 01 / {visited.length} OF 6 DISCOVERED</span></div>
           <div className="game-arena" ref={arenaRef} tabIndex={0} aria-label="Game arena. Hold arrow keys or WASD to move, E to enter a nearby zone. Tap the floor to walk." onPointerDown={walkTo}>
-            <div className="game-spawn" aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}
+            <div className="game-spawn" style={{left:spawn.x+'%',top:spawn.y+'%'}} aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} data-zone={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}
             <div className={'game-player' + (moving ? ' is-walking' : '')} style={{left:position.x+'%',top:position.y+'%'}} aria-hidden="true"><div className="game-player-sprite" style={{transform: 'scaleX(' + facing + ')'}}><Picture src="/images/game/robot.svg" /></div><span>YOU</span></div>
           </div>
           <div className="game-controls"><div className="game-dpad" aria-label="Movement controls">{([{dir:'up',Icon:ArrowUp},{dir:'left',Icon:ArrowLeft},{dir:'down',Icon:ArrowDown},{dir:'right',Icon:ArrowRight}] as const).map(({dir,Icon})=><button type="button" key={dir} className={'game-pad-'+dir} onPointerDown={event=>padDown(event,dir)} onPointerUp={event=>padUp(event,dir)} onPointerCancel={event=>padUp(event,dir)} onLostPointerCapture={event=>padUp(event,dir)} onClick={event=>{if(event.detail===0)step(dir)}} aria-label={'Move '+dir}><Icon/></button>)}</div><button className="game-interact" onClick={interact}>E / ENTER ZONE</button><p>Hold WASD / arrows · E to enter · tap ground to walk</p></div>
