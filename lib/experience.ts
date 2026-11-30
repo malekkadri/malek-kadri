@@ -1,42 +1,157 @@
-export type Experience = {
-  company: string; slug: string; role: string; period: string; summary: string
-  responsibilities: string[]; technologies: string[]; projects?: string[]
-}
+export type Experience = { company: string; slug: string; role: string; period: string; summary: string; responsibilities: string[]; technologies: string[]; projects?: string[] }
 
 export const experience: Experience[] = [
-  { company: 'AXELITES', slug: 'axelites', role: 'Full Stack Developer', period: 'Feb. 2026 — Present', summary: 'Full-stack engineering across the Menzzo ERP, commerce, customer service, mobile, AI, and delivery ecosystem.', projects: ['Menzzo ecosystem', 'Offline-first catalog', 'AI chatbot quality'], responsibilities: [
-    'Develop an offline-first catalog with local persistence and automatic synchronization when connectivity returns.',
-    'Contribute across Symfony ERP, Logidav workflows, Magento commerce, SAV applications, WordPress B2B stores, and a Laravel/Next.js AI chatbot.',
-    'Design and harden secure REST contracts for authentication, customers, orders, payments, delivery, and SAV, including validation and authorization.',
-    'Create PHPUnit feature tests and stable API response contracts, plus Vitest and Promptfoo AI evaluation and regression coverage.',
-    'Build Jenkins quality pipelines and Makefiles covering linting, static/type checks, architecture validation, tests, and dependency/security auditing.',
-    'Support production monitoring, scheduled automation, HTTP 500 reporting, customer emails, Magento WhatsApp workflows, Expo Go functionality, and ERP/e-commerce incident resolution.',
-  ], technologies: ['Symfony', 'Magento 2', 'WordPress', 'Laravel', 'Next.js', 'Expo Go', 'PHP', 'JavaScript', 'TypeScript', 'PHPUnit', 'Vitest', 'Promptfoo', 'Jenkins', 'Make', 'Docker'] },
-  { company: 'KADI Group', slug: 'kadi-group', role: 'Computer Engineer', period: 'Feb. 2025 — Feb. 2026', summary: 'Development and maintenance of connected CRM, booking, field-service, and business platforms.', projects: ['Eco-Call', 'MyVillarise', 'Aisla-Nova', 'AuditVision', 'FranceExpertIsolation'], responsibilities: [
-    'Develop and maintain business platforms spanning CRM, booking, customer, accommodation, invoicing, and operational administration workflows.',
-    'Build MyVillarise booking and availability workflows with Airbnb and Booking.com synchronization through REST APIs and webhooks.',
-    'Contribute to OutSystems technician management, assignment, and intervention tracking workflows.',
-    'Configure Docker, NGINX, SSL, and CI/CD environments for dependable application delivery.',
-    'Improve backend and database performance, application security, and production stability.',
-  ], technologies: ['C#', '.NET', 'ASP.NET Core', 'Java', 'Spring Boot', 'Laravel', 'PHP', 'Next.js', 'JavaScript', 'TypeScript', 'REST APIs', 'Webhooks', 'MySQL', 'SQL Server', 'Docker', 'NGINX', 'SSL', 'Git', 'CI/CD', 'OutSystems'] },
-  { company: 'Keytchens', slug: 'keytchens', role: 'Computer Engineer', period: 'Nov. 2024 — Feb. 2025', summary: 'Maintenance and reliability work for a distributed virtual-kitchen platform.', responsibilities: [
-    'Maintain ordering, inventory, and booking workflows across React, Symfony, NestJS, and .NET services.',
-    'Work with Redis caching and RabbitMQ messaging across the application architecture.',
-    'Improve application responsiveness and reliability across MySQL and MongoDB-backed services.',
-  ], technologies: ['React', 'Symfony', 'NestJS', 'C#', '.NET', 'Redis', 'RabbitMQ', 'MongoDB', 'MySQL'] },
-  { company: 'KianTec', slug: 'kiantec', role: 'Full Stack Developer Intern', period: 'Feb. 2024 — Sept. 2024', summary: 'A cross-platform interface builder with real-time persistence and locally powered UI suggestions.', responsibilities: [
-    'Develop a Flutter interface builder, Spring Boot backend, and Angular administration interface.',
-    'Implement real-time saving and Ollama-powered interface suggestions.',
-    'Package and run services with Docker and Kubernetes using PostgreSQL persistence.',
-  ], technologies: ['Angular', 'Spring Boot', 'Flutter', 'Docker', 'Kubernetes', 'PostgreSQL', 'Ollama'] },
-  { company: 'M.A.C.S My Business Creation', slug: 'macs', role: 'Full Stack Developer Intern', period: 'June 2023 — Aug. 2023', summary: 'Automation and back-office tooling for legal-document and customer workflows.', responsibilities: [
-    'Automate legal-document PDF generation with Symfony services.',
-    'Build a React and Material UI administration interface with reusable back-office screens.',
-    'Develop workflow components for customer and document administration.',
-  ], technologies: ['Symfony', 'React', 'PHP', 'JavaScript', 'Material UI'] },
-  { company: 'Oxton Digital', slug: 'oxton-digital', role: 'Web Developer Intern', period: 'June 2022 — Sept. 2022', summary: 'Real-time operational monitoring and communications integration for an SMS platform.', responsibilities: [
-    'Maintain an SMS platform and its operational workflows.',
-    'Build a real-time Angular dashboard for live monitoring.',
-    'Integrate Twilio services with .NET and MySQL application components.',
-  ], technologies: ['.NET', 'C#', 'Angular', 'TypeScript', 'Twilio', 'MySQL'] },
+  {
+    "company": "AuditVision",
+    "slug": "auditvision",
+    "role": "Software Engineer (Freelance)",
+    "period": "Nov. 2026 — Present",
+    "summary": "Architecting Prisme CRM, a modular, multi-tenant business platform for B2B customer management, sales pipelines, projects, studies and invoicing.",
+    "projects": [
+      "Prisme CRM"
+    ],
+    "responsibilities": [
+      "Architect Prisme CRM with Laravel 13, PHP 8.4, PostgreSQL, Vue 3, Inertia and TypeScript.",
+      "Enforce tenant isolation with PostgreSQL Row-Level Security, role- and field-level permissions, MFA-protected administration and scoped APIs, search, exports and private documents.",
+      "Build transactional outbox automation, Redis workers, scheduled jobs, approvals and versioned form and workflow builders; add PDF reports with QR and SHA-256 verification.",
+      "Establish quality gates for PHPUnit on PostgreSQL/SQLite, PHPStan, Pint, TypeScript and Playwright; validate Docker services and backup/restore checks."
+    ],
+    "technologies": [
+      "Laravel 13",
+      "PHP 8.4",
+      "PostgreSQL",
+      "Vue 3",
+      "Inertia",
+      "TypeScript",
+      "Redis",
+      "PHPUnit",
+      "PHPStan",
+      "Pint",
+      "Playwright",
+      "Docker"
+    ]
+  },
+  {
+    "company": "AXELITES",
+    "slug": "axelites",
+    "role": "Software Engineer (Full-time)",
+    "period": "Feb. 2026 — Oct. 2026",
+    "summary": "Backend engineering for Symfony/Logidav ERP, Magento 2 Menzzo integrations and Laravel services across commerce and after-sales workflows.",
+    "projects": [
+      "Menzzo",
+      "Ameubleo"
+    ],
+    "responsibilities": [
+      "Maintained Symfony/Logidav ERP, Magento 2 Menzzo integrations and Laravel services for orders, products, delivery and SAV.",
+      "Hardened REST APIs across 6 domains with authorization, validation, consistent error contracts and PHPUnit regression tests.",
+      "Refactored Laravel integrations with a shared Logidav HTTP client, Form Requests and reusable API contract assertions.",
+      "Improved Magento 2–Logidav product, stock and shipping synchronization with keyset pagination, idempotency, retries and resumable jobs.",
+      "Built Laravel decision APIs for 4 SAV/customer-service flows with business reason codes and ownership checks.",
+      "Built a PostgreSQL cache for 7,420 product questions across 1,855 products with scoped APIs and Typesense invalidation (DEV).",
+      "Automated daily HTTP 500 monitoring and scheduled reporting; troubleshot order, delivery and notification incidents.",
+      "Maintained Jenkins/Make CI with PHPUnit, PHPStan, TypeScript and Vitest; contributed to multi-tenant Ameubleo/WooCommerce."
+    ],
+    "technologies": [
+      "PHP",
+      "Symfony",
+      "Laravel",
+      "Magento 2",
+      "WooCommerce",
+      "PostgreSQL",
+      "Typesense",
+      "PHPUnit",
+      "PHPStan",
+      "Jenkins",
+      "Make",
+      "TypeScript",
+      "Vitest"
+    ]
+  },
+  {
+    "company": "Eco-Call",
+    "slug": "eco-call",
+    "role": "Software Engineer (Full-time)",
+    "period": "Feb. 2025 — Feb. 2026",
+    "summary": "Business platforms, CRM and back-office workflows, reservation synchronization and field-service integrations.",
+    "projects": [
+      "Eco-Call",
+      "MyVillaRise",
+      "Aisla-Nova",
+      "AuditVision",
+      "FranceExpertIsolation"
+    ],
+    "responsibilities": [
+      "Developed business platforms integrating REST services with Next.js/Supabase interfaces.",
+      "Developed MyVillaRise CRM/back office for properties, clients, reservations, calendars and invoicing with validated business rules.",
+      "Automated reservation synchronization across Airbnb, Booking.com and the website using APIs, webhooks and scheduled jobs.",
+      "Developed Spring Boot services for technician assignment and intervention tracking; maintained SQL data flows and deployments."
+    ],
+    "technologies": [
+      "Next.js",
+      "Supabase",
+      "Java",
+      "Spring Boot",
+      "REST APIs",
+      "Webhooks",
+      "SQL"
+    ]
+  },
+  {
+    "company": "Keytchens",
+    "slug": "keytchens",
+    "role": "Software Engineer (Full-time)",
+    "period": "Nov. 2024 — Feb. 2025",
+    "summary": "Backend services for order processing, inventory management and bookings.",
+    "responsibilities": [
+      "Maintained Symfony and NestJS backend services for three core workflows with MySQL and MongoDB persistence.",
+      "Implemented business rules and data access flows; used Redis caching and RabbitMQ for asynchronous integration and resilient processing."
+    ],
+    "technologies": [
+      "Symfony",
+      "NestJS",
+      "MySQL",
+      "MongoDB",
+      "Redis",
+      "RabbitMQ"
+    ]
+  },
+  {
+    "company": "KianTec",
+    "slug": "kiantec",
+    "role": "Software Engineering Intern (Full-time)",
+    "period": "Feb. 2024 — Sept. 2024",
+    "summary": "Spring Boot backend for a Flutter interface builder with Angular frontend and PostgreSQL persistence.",
+    "responsibilities": [
+      "Built Spring Boot services with REST-based configuration updates and PostgreSQL persistence.",
+      "Supported integration, testing and delivery workflows with Docker, Kubernetes and Jenkins."
+    ],
+    "technologies": [
+      "Spring Boot",
+      "Angular",
+      "Flutter",
+      "PostgreSQL",
+      "Docker",
+      "Kubernetes",
+      "Jenkins"
+    ]
+  },
+  {
+    "company": "WICO",
+    "slug": "wico",
+    "role": "Full Stack Developer (Part-time)",
+    "period": "Oct. 2021 — Jan. 2024",
+    "summary": "Part-time backend and web development alongside engineering studies, including document generation and SMS marketing automation.",
+    "responsibilities": [
+      "Developed Java/Spring Boot and Symfony backend modules integrated with Angular applications.",
+      "Built a Symfony document-generation system using business data and reusable templates, plus SMS marketing-management services and automation workflows.",
+      "Developed multi-tenant websites, reusable application components and database-backed business logic; diagnosed integration and maintenance issues."
+    ],
+    "technologies": [
+      "Java",
+      "Spring Boot",
+      "PHP",
+      "Symfony",
+      "Angular"
+    ]
+  }
 ]
