@@ -10,6 +10,7 @@ import { experience } from '@/lib/experience'
 import { education } from '@/lib/education'
 import { technologyGroups } from '@/lib/technologies'
 import { site } from '@/lib/site'
+import type { Contribution } from '@/lib/github-contributions'
 import './portfolio-game.css'
 
 const zones = [
@@ -36,6 +37,12 @@ const roomStations: Record<Zone['id'], Station[]> = {
   source: ['Symfony','Laravel','PHP'].map((name,i)=>({id:'source-'+i,title:name,logo:'/images/technologies/'+name.toLowerCase()+'.svg',x:[20,51,81][i],y:[30,18,49][i]})),
   contact: [{id:'contact-all',title:'Communication terminal',logo:'/images/technologies/gmail.svg',x:50,y:30},{id:'guide',title:'MK Guide',logo:'/images/game/robot.svg',x:77,y:65}],
 }
+const roomArt: Record<Zone['id'], string> = {profile:'academy-lobby',stack:'technology-lab',work:'project-museum',career:'career-archive',source:'open-source-hq',contact:'recruitment-center'}
+const educationArt: Record<string,string> = {military:'military-hall',gafsa:'gafsa-library',esprit:'esprit-lab'}
+function RoomArt({name,alt,className=''}:{name:string;alt:string;className?:string}) {
+  const [failed,setFailed]=useState(false)
+  return failed ? null : <img className={'game-room-art '+className} src={'/images/game/'+name+'.webp'} alt={alt} onError={()=>setFailed(true)} draggable={false}/>
+}
 const roomNames: Record<Zone['id'], string> = {profile:'ACADEMY CAMPUS',stack:'ENGINEERING LAB',work:'EXHIBITION HALL',career:'CAREER ARCHIVE',source:'CONTRIBUTION HQ',contact:'SIGNAL CONTROL'}
 const roomDescriptions: Record<Zone['id'], string> = {profile:'Discover the three chapters of my education.',stack:'Explore interactive engineering terminals.',work:'Walk through the exhibits and inspect real projects.',career:'Discover the roles and teams behind my work.',source:'Explore my public open-source contributions.',contact:'Connect directly or speak to the portfolio guide.'}
 function nearbyStation(room: Zone, p: Position) {
@@ -51,18 +58,21 @@ function Guide() {
   ]
   return <div className="game-guide"><h3>MK Guide / dialogue terminal</h3><p aria-live="polite">{answer}</p>{questions.map(([q,a])=><button className="game-interact" key={q} onClick={()=>setAnswer(a)}>{q}</button>)}<small>Preset portfolio dialogue, not a live AI service.</small></div>
 }
-function StationContent({zone,station}:{zone:Zone;station:Station|null}) {
+function StationContent({zone,station,contributions}:{zone:Zone;station:Station|null;contributions:Contribution[]}) {
   if (!station) return <ZoneContent zone={zone}/>
   if(station.id==='guide') return <Guide/>
   if(zone.id==='profile') {
     const item=education.find(e=>e.logo===station.logo)
-    return item ? <><div className="game-academy-portrait"><Picture src={item.logo} alt={item.institution}/><div><small>{item.period}</small><h3>{item.degree}</h3><p>{item.institution}</p></div></div><div className="game-academy-art" role="img" aria-label="Education Academy concept artwork" /><p>Education archive unlocked.</p></> : null
+    return item ? <><div className="game-academy-portrait"><Picture src={item.logo} alt={item.institution}/><div><small>{item.period}</small><h3>{item.degree}</h3><p>{item.institution}</p></div></div><RoomArt key={station.id} name={educationArt[station.id] ?? 'academy-lobby'} alt={station.title+' — illustrated environment'} className="game-academy-artwork"/><p>Education archive unlocked.</p></> : null
   }
   const i=Number(station.id.split('-').at(-1))
   if(zone.id==='stack') {const item=technologyGroups[i];return <><h3>{item.name}</h3><p>{item.description}</p><div className="game-tech-list">{item.technologies.map(name=><span key={name}><TechnologyIcon name={name}/>{name}</span>)}</div></>}
   if(zone.id==='work') {const item=projects[i];return <><div className="game-exhibit">{item.image&&<Picture src={item.image} alt={item.imageAlt}/>}</div><h3>{item.name}</h3><p>{item.description}</p><p>{item.role}</p><h3>Challenge</h3><p>{item.challenge}</p><h3>Solution</h3><p>{item.solution}</p><h3>Outcome</h3><p>{item.outcome}</p><Link className="game-normal-link" href={'/work/'+item.slug}>Full case study <ArrowUpRight size={16}/></Link></>}
   if(zone.id==='career') {const item=experience[i];return <><h3>{item.company}</h3><small>{item.period}</small><p>{item.role}</p><p>{item.summary}</p><ul>{item.responsibilities.map(r=><li key={r}>{r}</li>)}</ul></>}
-  if(zone.id==='source') return <><TechnologyIcon name={station.title}/><h3>{station.title} contributions</h3><p>Explore actual merged pull requests on GitHub.</p><a className="game-normal-link" href={'https://github.com/search?q='+encodeURIComponent('author:malekkadri is:pr is:merged org:'+station.title.toLowerCase())+'&type=pullrequests'} target="_blank" rel="noreferrer">View contributions <ArrowUpRight size={16}/></a></>
+  if(zone.id==='source') {
+    const contribution=contributions.find(c=>c.key===station.title.toLowerCase())
+    return <><TechnologyIcon name={station.title}/><h3>{station.title} contributions</h3>{contribution&&<div className="game-contribution"><strong>{contribution.count} merged PR{contribution.count===1?'':'s'}</strong><small>{contribution.live?'GitHub · refreshed hourly':'November 2026 CV snapshot · live data unavailable'}</small><p>{contribution.detail}</p>{contribution.recent&&<a href={contribution.recent.url} target="_blank" rel="noreferrer">{contribution.recent.title} <ArrowUpRight size={15}/></a>}</div>}<a className="game-normal-link" href={contribution?.searchUrl??site.github} target="_blank" rel="noreferrer">View contributions <ArrowUpRight size={16}/></a></>
+  }
   return <ZoneContent zone={zone}/>
 }
 const spawn = { x: 39, y: 46 }
@@ -85,7 +95,7 @@ function ZoneContent({ zone }: { zone: Zone }) {
   return <><p>Have a project in mind? Open a communication channel.</p><div className="game-social">{[{name:'Gmail',href:'mailto:'+site.email},{name:'LinkedIn',href:site.linkedin},{name:'GitHub',href:site.github}].map(item => <a key={item.name} href={item.href} target={item.name === 'Gmail' ? undefined : '_blank'} rel="noreferrer"><TechnologyIcon name={item.name}/>{item.name}<ArrowUpRight size={16}/></a>)}</div></>
 }
 
-export function PortfolioGame() {
+export function PortfolioGame({contributions}:{contributions:Contribution[]}) {
   const [position, setPosition] = useState<Position>(spawn)
   const [visited, setVisited] = useState<Zone['id'][]>([])
   const [active, setActive] = useState<Zone | null>(null)
@@ -95,6 +105,8 @@ export function PortfolioGame() {
   const [collected,setCollected]=useState<string[]>([])
   const [loaded,setLoaded]=useState(false)
   const [joystick,setJoystick]=useState({x:0,y:0})
+  const [sprinting,setSprinting]=useState(false)
+  const sprint=useRef(false)
   const analog=useRef({x:0,y:0})
   useEffect(()=>{
     try {
@@ -164,7 +176,7 @@ export function PortfolioGame() {
   const enter = useCallback((zone: Zone) => {
     if (activeRef.current) return
     held.current.clear();target.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0})
-    setMoving(false); roomRef.current=zone;setRoom(zone)
+    sprint.current=false;setSprinting(false);setMoving(false); roomRef.current=zone;setRoom(zone)
     updatePosition(roomSpawn)
     setVisited(previous => previous.includes(zone.id) ? previous : [...previous, zone.id])
     setMessage(roomDescriptions[zone.id])
@@ -184,7 +196,7 @@ export function PortfolioGame() {
     const current=roomRef.current
     if(!current||activeRef.current)return
     held.current.clear();target.current=null;analog.current={x:0,y:0};setJoystick({x:0,y:0})
-    setMoving(false);opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
+    sprint.current=false;setSprinting(false);setMoving(false);opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
     activeRef.current=current;setActive(current);setStation(item)
     updatePosition({x:item.x,y:item.y})
     setCollected(previous=>previous.includes(item.id)?previous:[...previous,item.id])
@@ -233,7 +245,8 @@ export function PortfolioGame() {
   useEffect(() => {
     const keys: Record<string, string> = { arrowup:'up', w:'up', z:'up', arrowdown:'down', s:'down', arrowleft:'left', a:'left', q:'left', arrowright:'right', d:'right' }
     function down(event: globalThis.KeyboardEvent) {
-      if (activeRef.current || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      if (activeRef.current || event.ctrlKey || event.metaKey || event.altKey) return
+      if(event.key==='Shift'){sprint.current=true;setSprinting(true);return}
       const el = event.target
       if (el instanceof HTMLElement && (el.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(el.tagName))) return
       const k = event.key.toLowerCase()
@@ -247,10 +260,11 @@ export function PortfolioGame() {
       }
     }
     function up(event: globalThis.KeyboardEvent) {
+      if(event.key==='Shift'){sprint.current=false;setSprinting(false)}
       const k = event.key.toLowerCase()
       if (keys[k]) held.current.delete('key:' + k + ':' + keys[k])
     }
-    function clear() { held.current.clear(); target.current = null; analog.current={x:0,y:0};setJoystick({x:0,y:0});setMoving(false) }
+    function clear() { sprint.current=false;setSprinting(false);held.current.clear(); target.current = null; analog.current={x:0,y:0};setJoystick({x:0,y:0});setMoving(false) }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', clear)
@@ -276,7 +290,7 @@ export function PortfolioGame() {
       const length = Math.hypot(dx, dy)
       const walking = !activeRef.current && length > 0
       if (walking && dt) {
-        const step = Math.min((roomRef.current ? 40 : 34) * dt * (target.current ? 1 : Math.min(1,length)), target.current ? length : Infinity)
+        const step = Math.min((roomRef.current ? 40 : 34) * (sprint.current?1.65:1) * dt * (target.current ? 1 : Math.min(1,length)), target.current ? length : Infinity)
         if (dx) setFacing(dx < 0 ? -1 : 1)
         const next = { x: Math.max(6, Math.min(94, p.x + dx / length * step / ratio)), y: Math.max(9, Math.min(93, p.y + dy / length * step)) }
         if (next.x !== p.x || next.y !== p.y) updatePosition(next)
@@ -350,16 +364,16 @@ export function PortfolioGame() {
         <section className="game-world" aria-label="Portfolio game">
           <div className="game-map-heading"><span><i/> {room?roomNames[room.id]:'NIGHT CITY'}</span><span>{room?roomStations[room.id].filter(s=>collected.includes(s.id)).length+' / '+roomStations[room.id].length+' EXHIBITS':visited.length+' / 6 DISTRICTS'} · {xp} XP</span>{room&&<button className="game-room-exit" onClick={exitRoom}><ArrowLeft size={14}/> CITY</button>}</div>
           <div className={'game-arena'+(room?' game-interior game-room-'+room.id:'')} ref={arenaRef} tabIndex={0} aria-label="Game arena. Hold arrow keys or WASD to move, E to enter a nearby zone. Tap the floor to walk." onPointerDown={walkTo}>
-            {room ? <><div className="game-room-title" aria-hidden="true">{roomNames[room.id]}</div>{roomStations[room.id].map(item=><button type="button" key={item.id} className={'game-station'+(collected.includes(item.id)?' is-discovered':'')+(nearStation?.id===item.id?' is-near':'')} style={{left:item.x+'%',top:item.y+'%'}} onClick={()=>inspect(item)}><Picture src={item.logo}/><strong>{item.title}</strong>{collected.includes(item.id)&&<Check size={14}/>}</button>)}<button className="game-exit-door" onClick={exitRoom}><ArrowLeft size={15}/> CITY EXIT</button></> : <><div className="game-spawn" style={{left:spawn.x+'%',top:spawn.y+'%'}} aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} data-zone={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}</>}
+            {room ? <><RoomArt key={room.id} name={roomArt[room.id]} alt="" className="game-interior-background"/><div className="game-room-shade" aria-hidden="true"/><div className="game-room-title" aria-hidden="true">{roomNames[room.id]}</div>{roomStations[room.id].map(item=><button type="button" key={item.id} className={'game-station'+(collected.includes(item.id)?' is-discovered':'')+(nearStation?.id===item.id?' is-near':'')} style={{left:item.x+'%',top:item.y+'%'}} onClick={()=>inspect(item)}><Picture src={item.logo}/><strong>{item.title}</strong>{collected.includes(item.id)&&<Check size={14}/>}</button>)}<button className="game-exit-door" onClick={exitRoom}><ArrowLeft size={15}/> CITY EXIT</button></> : <><div className="game-spawn" style={{left:spawn.x+'%',top:spawn.y+'%'}} aria-hidden="true"><span>MK / 26</span><small>SPAWN</small></div>{zones.map(zone => <button type="button" key={zone.id} data-zone={zone.id} className={'game-portal' + (visited.includes(zone.id) ? ' is-discovered' : '') + (near?.id === zone.id ? ' is-near' : '')} style={{left:zone.x+'%',top:zone.y+'%'}} onClick={() => enter(zone)} aria-label={zone.name + ', ' + zone.category + (visited.includes(zone.id) ? ', discovered' : '')}><span className="game-portal-symbol">{visited.includes(zone.id) ? <Check size={16}/> : zone.icon}</span><span className="game-portal-art" aria-hidden="true"><TechnologyIcon name={({profile:"PHP",stack:"Symfony",work:"Laravel",career:"Git",source:"GitHub",contact:"Gmail"})[zone.id]} /></span><strong>{zone.name}</strong></button>)}</>}
             <div className="game-minimap" aria-hidden="true"><span>{room?'ROOM':'CITY'}</span>{mapPoints.map(p=><i key={p.id} style={{left:p.x+'%',top:p.y+'%'}}/>)}<b style={{left:position.x+'%',top:position.y+'%'}}/></div>
             <div className={'game-player' + (moving ? ' is-walking' : '')} style={{left:position.x+'%',top:position.y+'%'}} aria-hidden="true"><div className="game-player-sprite" style={{transform: 'scaleX(' + facing + ')'}}><Picture src="/images/game/robot.svg" /></div><span>YOU</span></div>
           </div>
-          <div className="game-controls"><div className="game-joystick" aria-label="Touch joystick" onPointerDown={joystickStart} onPointerMove={joystickMove} onPointerUp={joystickEnd} onPointerCancel={joystickEnd} onLostPointerCapture={joystickEnd}><span style={{transform:'translate('+joystick.x*25+'px,'+joystick.y*25+'px)'}}/></div><div className="game-dpad" aria-label="Movement controls">{([{dir:'up',Icon:ArrowUp},{dir:'left',Icon:ArrowLeft},{dir:'down',Icon:ArrowDown},{dir:'right',Icon:ArrowRight}] as const).map(({dir,Icon})=><button type="button" key={dir} className={'game-pad-'+dir} onPointerDown={event=>padDown(event,dir)} onPointerUp={event=>padUp(event,dir)} onPointerCancel={event=>padUp(event,dir)} onLostPointerCapture={event=>padUp(event,dir)} onClick={event=>{if(event.detail===0)step(dir)}} aria-label={'Move '+dir}><Icon/></button>)}</div><button className="game-interact" onClick={interact}>{room?'E / INTERACT':'E / ENTER ZONE'}</button><p>WASD / ZQSD / arrows · E to interact · tap ground to walk</p></div>
+          <div className="game-controls"><div className="game-joystick" aria-label="Touch joystick" onPointerDown={joystickStart} onPointerMove={joystickMove} onPointerUp={joystickEnd} onPointerCancel={joystickEnd} onLostPointerCapture={joystickEnd}><span style={{transform:'translate('+joystick.x*25+'px,'+joystick.y*25+'px)'}}/></div><div className="game-dpad" aria-label="Movement controls">{([{dir:'up',Icon:ArrowUp},{dir:'left',Icon:ArrowLeft},{dir:'down',Icon:ArrowDown},{dir:'right',Icon:ArrowRight}] as const).map(({dir,Icon})=><button type="button" key={dir} className={'game-pad-'+dir} onPointerDown={event=>padDown(event,dir)} onPointerUp={event=>padUp(event,dir)} onPointerCancel={event=>padUp(event,dir)} onLostPointerCapture={event=>padUp(event,dir)} onClick={event=>{if(event.detail===0)step(dir)}} aria-label={'Move '+dir}><Icon/></button>)}</div><button className="game-interact" onClick={interact}>{room?'E / INTERACT':'E / ENTER ZONE'}</button><button type="button" className={'game-interact game-sprint'+(sprinting?' is-active':'')} aria-pressed={sprinting} onPointerDown={event=>{event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);sprint.current=true;setSprinting(true)}} onPointerUp={()=>{sprint.current=false;setSprinting(false)}} onPointerCancel={()=>{sprint.current=false;setSprinting(false)}} onLostPointerCapture={()=>{sprint.current=false;setSprinting(false)}} onClick={event=>{if(event.detail===0){sprint.current=!sprint.current;setSprinting(sprint.current)}}}>SHIFT / SPRINT</button><p>WASD / ZQSD / arrows · E to interact · Shift to sprint</p></div>
           <p className="game-message" role="status">{room ? (nearStation?'Nearby: '+nearStation.title+' — press E or tap.':message) : visited.length===6&&collected.length===totalStations?'MISSION COMPLETE — All exhibits discovered!':near?'Nearby: '+near.name+' — press E or tap.':message}</p>
         </section>
         <aside className="game-quests"><p className="game-kicker">MISSION LOG</p><h2>Explore the district.</h2><p>{visited.length} of 6 zones · {collected.length} of {totalStations} exhibits · Level {1+Math.floor(xp/150)}</p><div className="game-achievements"><span className={roomStations.profile.every(s=>collected.includes(s.id))?'earned':''}>ACADEMIC ARCHIVE</span><span className={visited.length===6?'earned':''}>CITY EXPLORER</span><span className={collected.length===totalStations?'earned':''}>COMPLETIONIST</span></div>{zones.map(zone => <button key={zone.id} onClick={()=>enter(zone)} className={'game-quest' + (visited.includes(zone.id) ? ' is-discovered' : '')}><span>{visited.includes(zone.id) ? <Check size={15}/> : zone.icon}</span><div><strong>{zone.name}</strong><small>{zone.category}</small></div><ArrowRight size={16}/></button>)}<button className="game-reset" onClick={reset}><RotateCcw size={16}/> Restart mission</button></aside>
       </div>
-      {active && <dialog className="game-panel game-dialog" ref={panelRef} onCancel={event=>{event.preventDefault();close()}} aria-labelledby="game-zone-title" onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close()}}}><div className="game-panel-heading"><div><p className="game-kicker">ZONE {active.icon} / EXHIBIT</p><h2 id="game-zone-title">{station?.title??active.name}</h2><p>{active.category}</p></div><button autoFocus className="game-close" onClick={close} aria-label="Close zone"><X size={24}/></button></div><div className="game-dialog-body"><StationContent zone={active} station={station}/></div><div className="game-panel-footer"><button onClick={close} className="game-interact"><ArrowLeft size={17}/> Back to room</button><Link className="game-normal-link" href={active.href}>View normal page <ArrowUpRight size={17}/></Link></div></dialog>}
+      {active && <dialog className="game-panel game-dialog" ref={panelRef} onCancel={event=>{event.preventDefault();close()}} aria-labelledby="game-zone-title" onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close()}}}><div className="game-panel-heading"><div><p className="game-kicker">ZONE {active.icon} / EXHIBIT</p><h2 id="game-zone-title">{station?.title??active.name}</h2><p>{active.category}</p></div><button autoFocus className="game-close" onClick={close} aria-label="Close zone"><X size={24}/></button></div><div className="game-dialog-body"><StationContent zone={active} station={station} contributions={contributions}/></div><div className="game-panel-footer"><button onClick={close} className="game-interact"><ArrowLeft size={17}/> Back to room</button><Link className="game-normal-link" href={active.href}>View normal page <ArrowUpRight size={17}/></Link></div></dialog>}
       <footer className="game-footer"><span>MK/26 · PORTFOLIO QUEST</span><Link href="/" className="game-exit"><ArrowLeft size={18}/> BACK TO NORMAL MODE</Link></footer>
     </div>
   </main>
