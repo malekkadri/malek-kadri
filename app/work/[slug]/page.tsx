@@ -18,7 +18,7 @@ export default async function ProjectPage({ params }: PageProps) {
   const index = projects.findIndex(({ slug }) => slug === project.slug)
   const nextProject = projects[(index + 1) % projects.length]
   return <main id="top"><Navbar /><article>
-    <header className="case-hero shell"><p className="eyebrow"><span>Case study / 0{index + 1}</span>{project.category}</p><h1>{project.name}</h1><div className="case-intro"><p>{project.description}</p><a className="button button-primary" href={project.url} target="_blank" rel="noreferrer">Visit live website <ArrowUpRight /></a></div></header>
+    <header className="case-hero shell"><p className="eyebrow"><span>Case study / 0{index + 1}</span>{project.category}</p><h1>{project.name}</h1><div className="case-intro"><p>{project.description}</p><a className="button button-primary" href={project.url} target="_blank" rel="noreferrer">{project.slug === 'prisme-crm' ? 'Visit AuditVision' : 'Visit live website'} <ArrowUpRight /></a></div></header>
     <section className="case-visual shell" aria-label={`${project.name} project visual`}><ProjectVisual project={project} priority /></section>
     <section className="case-content shell"><aside className="case-facts"><dl><div><dt>Year</dt><dd>{project.year}</dd></div><div><dt>Type</dt><dd>{project.category}</dd></div><div><dt>Contribution</dt><dd>{project.role}</dd></div></dl><div className="tag-list">{project.stack.map((item) => <span className="tag" key={item}>{item}</span>)}</div></aside><div className="case-narrative">
       <div><span>01 / Overview</span><h2>The project</h2><p>{project.description}</p></div>
